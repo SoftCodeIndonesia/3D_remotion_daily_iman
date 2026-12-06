@@ -18,6 +18,7 @@ import {
   createSeatedScribeScene,
   createWorldMapFlyoverScene,
 } from './three/scenes';
+import { setSatelliteMapTexture } from './three/extraTextures';
 import { HudCue, HudOverlay } from './HudOverlay';
 
 const SHOTS = [
@@ -108,8 +109,13 @@ const CH01_HUD_CUES: HudCue[] = [
   {
     id: 'baghdad-pill',
     startFrame: 1200,
-    endFrame: 1395,
-    locationPill: { text: 'BAGHDAD · BAIT AL-HIKMAH', leftPct: 50, topPct: 40 },
+    endFrame: 1305,
+    locationPill: { text: 'BAGHDAD · BAIT AL-HIKMAH', leftPct: 50, topPct: 30 },
+  },
+  {
+    id: 'kota-ilmu',
+    startFrame: 1305,
+    endFrame: 1398,
     topText: 'KOTA ILMU ABBASIYAH',
     redBanner: 'BAGHDAD',
     topPx: 28,
@@ -152,6 +158,7 @@ export const Chapter01: React.FC = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let cancelled = false;
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -169,17 +176,42 @@ export const Chapter01: React.FC = () => {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     rendererRef.current = renderer;
 
-    const initCtrl = SCENE_FACTORIES.hunainLibrary();
-    scenesRef.current.hunainLibrary = initCtrl;
-    initCtrl.camera.aspect = width / height;
-    initCtrl.camera.updateProjectionMatrix();
-    initCtrl.update(0);
-    renderer.render(initCtrl.scene, initCtrl.camera);
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      staticFile('middle-east-satellite-map.jpg'),
+      (satTex) => {
+        if (cancelled) return;
+        satTex.colorSpace = THREE.SRGBColorSpace;
+        satTex.anisotropy = 4;
+        setSatelliteMapTexture(satTex);
 
-    setReady(true);
-    continueRender(handle);
+        const initCtrl = SCENE_FACTORIES.hunainLibrary();
+        scenesRef.current.hunainLibrary = initCtrl;
+        initCtrl.camera.aspect = width / height;
+        initCtrl.camera.updateProjectionMatrix();
+        initCtrl.update(0);
+        renderer.render(initCtrl.scene, initCtrl.camera);
+
+        setReady(true);
+        continueRender(handle);
+      },
+      undefined,
+      () => {
+        if (cancelled) return;
+        const initCtrl = SCENE_FACTORIES.hunainLibrary();
+        scenesRef.current.hunainLibrary = initCtrl;
+        initCtrl.camera.aspect = width / height;
+        initCtrl.camera.updateProjectionMatrix();
+        initCtrl.update(0);
+        renderer.render(initCtrl.scene, initCtrl.camera);
+
+        setReady(true);
+        continueRender(handle);
+      }
+    );
 
     return () => {
+      cancelled = true;
       renderer.dispose();
       rendererRef.current = null;
       scenesRef.current = {};

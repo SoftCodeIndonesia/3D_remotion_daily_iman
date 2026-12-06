@@ -11,7 +11,8 @@ export type FaceExpression =
   | 'focused'
   | 'worried'
   | 'panicked'
-  | 'confused';
+  | 'confused'
+  | 'talking';
 
 export type SkyMood = 'twilight' | 'sunset';
 
@@ -238,6 +239,26 @@ export function createFaceTexture(expression: FaceExpression): THREE.CanvasTextu
     ctx.beginPath();
     ctx.moveTo(112, 158);
     ctx.quadraticCurveTo(126, 150, 144, 158);
+    ctx.stroke();
+  } else if (expression === 'talking') {
+    // Expressive slanted eyebrows + wide open speaking mouth (Ref Image 2 leader)
+    ctx.beginPath();
+    ctx.arc(88, 120, 8, 0, Math.PI * 2);
+    ctx.arc(168, 120, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(70, 98);
+    ctx.lineTo(104, 108);
+    ctx.moveTo(186, 98);
+    ctx.lineTo(152, 108);
+    ctx.stroke();
+
+    ctx.fillStyle = '#3B1111';
+    ctx.beginPath();
+    ctx.ellipse(128, 160, 16, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
   } else {
     // panicked

@@ -2,6 +2,15 @@ import * as THREE from 'three';
 import { mulberry32 } from './textures';
 
 const extraTexCache = new Map<string, THREE.CanvasTexture>();
+let externalSatelliteTex: THREE.Texture | null = null;
+
+export function setSatelliteMapTexture(tex: THREE.Texture | null) {
+  externalSatelliteTex = tex;
+}
+
+export function getSatelliteMapTexture(): THREE.Texture {
+  return externalSatelliteTex ?? createSatelliteMiddleEastTexture();
+}
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -644,4 +653,142 @@ export function createCourtyardTileTexture(repeatX = 6, repeatY = 6): THREE.Canv
   }
 
   return finalizeTexture(key, canvas, repeatX, repeatY);
+}
+
+/**
+ * Reference Image 2 aesthetic: Crimson vertical hanging wall banner with gold trim & Abbasid geometric crest.
+ */
+export function createWallBannerTexture(motif: 'script' | 'crest' = 'crest'): THREE.CanvasTexture {
+  const key = `wallBanner_${motif}`;
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(256, 512);
+  ctx.fillStyle = '#991B1B';
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Crisp double white/gold borders
+  ctx.strokeStyle = '#FEF3C7';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, 228, 484);
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(26, 26, 204, 460);
+
+  ctx.strokeStyle = '#FEF3C7';
+  ctx.fillStyle = '#FEF3C7';
+  if (motif === 'crest') {
+    // Geometric 8-pointed Abbasid star + calligraphic strokes
+    ctx.save();
+    ctx.translate(128, 175);
+    ctx.lineWidth = 6;
+    ctx.strokeRect(-46, -46, 92, 92);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeRect(-46, -46, 92, 92);
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fillStyle = '#FACC15';
+    ctx.fill();
+    ctx.restore();
+
+    for (let i = 0; i < 4; i++) {
+      const y = 305 + i * 36;
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.roundRect(70 + (i % 2) * 14, y, 116 - (i % 2) * 28, 12, 6);
+      ctx.fill();
+    }
+  } else {
+    // Vertical stylized calligraphic ribbon strokes
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const y = 90 + i * 74;
+      ctx.beginPath();
+      ctx.moveTo(68, y);
+      ctx.quadraticCurveTo(128, y - 16, 188, y + 8);
+      ctx.stroke();
+    }
+  }
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Reference Images 2 & 4 aesthetic: Warm glowing golden sunlit mashrabiya / lattice window grid.
+ */
+export function createLatticeWindowTexture(): THREE.CanvasTexture {
+  const key = 'latticeWindow';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 512);
+  const grad = ctx.createRadialGradient(256, 220, 40, 256, 256, 360);
+  grad.addColorStop(0, '#FFFDF0');
+  grad.addColorStop(0.55, '#FDE68A');
+  grad.addColorStop(1, '#F59E0B');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle wooden lattice mullions
+  ctx.strokeStyle = '#78350F';
+  ctx.lineWidth = 10;
+  for (let i = 1; i < 4; i++) {
+    const p = (i * 512) / 4;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, 512);
+    ctx.moveTo(0, p);
+    ctx.lineTo(512, p);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 16;
+  ctx.strokeRect(8, 8, 496, 496);
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Reference Image 3 (Mahar Dhika) style dark rounded pill with gold border for map cities & distance.
+ */
+export function createMaharDistancePillSprite(
+  text: string,
+  icon: 'city' | 'km' = 'city'
+): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = 'rgba(17, 24, 39, 0.90)';
+  ctx.strokeStyle = icon === 'km' ? '#FACC15' : '#F8FAFC';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(14, 18, 452, 82, 41);
+  ctx.fill();
+  ctx.stroke();
+
+  if (icon === 'km') {
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.arc(64, 59, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FACC15';
+    ctx.font = '900 36px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 266, 72);
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 38px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 240, 72);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(3.8, 0.95, 1);
+  return sp;
 }

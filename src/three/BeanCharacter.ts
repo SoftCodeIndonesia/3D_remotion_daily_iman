@@ -478,4 +478,100 @@ export class BeanCharacter {
     this.rightShoulder.rotation.set(-0.82 + tap, -0.34, -0.14);
     this.rightElbow.rotation.set(-0.78 - tap, 0, 0);
   }
+
+  /**
+   * Assertive pointing gesture toward a target (Ref Image 4).
+   */
+  public setPoint(t: number, targetSide = 1, phase = 0) {
+    this.setIdle(t, phase);
+    this.bodyGroup.rotation.x = 0.1;
+    this.headGroup.rotation.y = targetSide * 0.18;
+    this.headGroup.rotation.x = 0.04;
+
+    this.leftShoulder.rotation.set(-0.22, 0.15, 0.2);
+    this.leftElbow.rotation.set(-0.45, 0, 0);
+
+    const pulse = Math.sin(t * 7 + phase) * 0.06;
+    this.rightShoulder.rotation.set(-1.45 + pulse, targetSide * 0.25, -0.15);
+    this.rightElbow.rotation.set(-0.12, 0, 0);
+  }
+
+  /**
+   * Open-armed welcoming/explaining gesture with rhythmic head nods.
+   */
+  public setExplain(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    const wave = Math.sin(t * 5.5 + phase);
+    this.bodyGroup.position.y = Math.abs(wave) * 0.02;
+    this.headGroup.rotation.x = Math.sin(t * 4.2 + phase) * 0.08;
+    this.headGroup.rotation.y = Math.cos(t * 2.4 + phase) * 0.14;
+
+    this.leftShoulder.rotation.set(-0.85 + wave * 0.18, 0.35, 0.42);
+    this.rightShoulder.rotation.set(-0.85 - wave * 0.18, -0.35, -0.42);
+    this.leftElbow.rotation.set(-0.62, 0, 0);
+    this.rightElbow.rotation.set(-0.62, 0, 0);
+  }
+
+  /**
+   * Perplexed shrug with raised forearms and tilted head.
+   */
+  public setShrug(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    const lift = Math.sin(t * 4.5 + phase) * 0.06;
+    this.headGroup.rotation.z = 0.14;
+    this.headGroup.rotation.y = Math.sin(t * 2.5 + phase) * 0.12;
+
+    this.leftShoulder.rotation.set(-0.62 + lift, -0.15, 0.62);
+    this.rightShoulder.rotation.set(-0.62 + lift, 0.15, -0.62);
+    this.leftElbow.rotation.set(-1.15, 0, 0);
+    this.rightElbow.rotation.set(-1.15, 0, 0);
+  }
+
+  /**
+   * Exasperated / dramatic hands-up reaction (Ref Image 2 surrounding guards).
+   */
+  public setThrowHandsUp(t: number, phase = 0) {
+    const s = Math.sin(t * 8 + phase);
+    this.bodyGroup.position.y = Math.abs(s) * 0.035;
+    this.bodyGroup.rotation.z = s * 0.04;
+    this.headGroup.rotation.x = -0.12;
+    this.headGroup.rotation.y = Math.cos(t * 5 + phase) * 0.18;
+
+    this.leftShoulder.rotation.set(-2.35 + s * 0.22, 0.18, 0.42);
+    this.rightShoulder.rotation.set(-2.35 - s * 0.22, -0.18, -0.42);
+    this.leftElbow.rotation.set(-0.28, 0, 0);
+    this.rightElbow.rotation.set(-0.28, 0, 0);
+    this.leftHip.rotation.set(0.08, 0, 0);
+    this.rightHip.rotation.set(-0.08, 0, 0);
+  }
+
+  /**
+   * Attentive forward lean inspecting an object on a table (zero clipping).
+   */
+  public setInspectLean(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    this.bodyGroup.rotation.x = 0.22;
+    this.headGroup.rotation.x = 0.26;
+    this.headGroup.rotation.y = Math.sin(t * 2.5 + phase) * 0.12;
+
+    this.leftShoulder.rotation.set(-0.62, 0.22, 0.18);
+    this.rightShoulder.rotation.set(-0.62, -0.22, -0.18);
+    this.leftElbow.rotation.set(-0.48, 0, 0);
+    this.rightElbow.rotation.set(-0.48, 0, 0);
+  }
+
+  /**
+   * Lively conversational gesturing with alternating hand waves and head nods.
+   */
+  public setTalk(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    const w = Math.sin(t * 6.5 + phase);
+    this.headGroup.rotation.y = Math.sin(t * 2.8 + phase) * 0.18;
+    this.headGroup.rotation.x = Math.cos(t * 4.5 + phase) * 0.08;
+
+    this.leftShoulder.rotation.set(-0.62 + w * 0.22, 0.26, 0.25);
+    this.rightShoulder.rotation.set(-0.78 - w * 0.26, -0.26, -0.25);
+    this.leftElbow.rotation.set(-0.65, 0, 0);
+    this.rightElbow.rotation.set(-0.72 + w * 0.15, 0, 0);
+  }
 }
