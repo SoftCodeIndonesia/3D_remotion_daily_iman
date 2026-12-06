@@ -2089,17 +2089,29 @@ export function createBaghdadCityFlythroughScene(): SceneController {
 
   // Front & Side Arched Colonnade Recesses on Central Palace
   for (const ax of [-2.8, 0, 2.8]) {
-    const h = ax === 0 ? 2.55 : 2.15;
+    const h = ax === 0 ? 2.4 : 1.95;
     const w = ax === 0 ? 1.85 : 1.15;
     const arch = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.28), darkPortalMat);
     arch.position.set(ax, 0.28 + h * 0.5, 0.24);
-    scene.add(arch);
+    const archTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(w * 0.5, w * 0.5, 0.28, 16),
+      darkPortalMat
+    );
+    archTop.rotation.x = Math.PI / 2;
+    archTop.position.set(ax, 0.28 + h, 0.24);
+    scene.add(arch, archTop);
   }
   for (const side of [-1, 1]) {
     for (const sz of [-4.2, -1.8]) {
-      const sArch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.0, 1.15), darkPortalMat);
-      sArch.position.set(side * 4.84, 1.28, sz);
-      scene.add(sArch);
+      const sArch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.8, 1.15), darkPortalMat);
+      sArch.position.set(side * 4.84, 1.18, sz);
+      const sTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.575, 0.575, 0.28, 14),
+        darkPortalMat
+      );
+      sTop.rotation.z = Math.PI / 2;
+      sTop.position.set(side * 4.84, 2.08, sz);
+      scene.add(sArch, sTop);
     }
   }
 
@@ -2182,7 +2194,7 @@ export function createBaghdadCityFlythroughScene(): SceneController {
 
   // 8 Zero-Clipping Interactive Bean Scholars on Plaza (strict clearance >= 0.56m from props)
   const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
-  hunain.root.position.set(3.4, plazaY, 5.2);
+  hunain.root.position.set(4.8, plazaY, 5.1);
   scene.add(hunain.root);
 
   const scholarA = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'talking' });
@@ -2196,27 +2208,27 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   scene.add(scholarB.root);
 
   const astronomer = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
-  astronomer.root.position.set(1.55, plazaY, 3.1);
-  astronomer.root.rotation.y = -0.55;
+  astronomer.root.position.set(1.5, plazaY, 2.95);
+  astronomer.root.rotation.y = -0.75;
   scene.add(astronomer.root);
 
   const astrolabePeer = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
-  astrolabePeer.root.position.set(1.55, plazaY, 4.6);
-  astrolabePeer.root.rotation.y = -2.25;
+  astrolabePeer.root.position.set(1.85, plazaY, 4.45);
+  astrolabePeer.root.rotation.y = -2.3;
   scene.add(astrolabePeer.root);
 
   const walker1 = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'neutral' });
-  walker1.root.position.set(-3.6, plazaY, 5.9);
+  walker1.root.position.set(-5.2, plazaY, 6.2);
   scene.add(walker1.root);
 
   const walker2 = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'talking' });
-  walker2.root.position.set(2.9, plazaY, 1.8);
-  walker2.root.rotation.y = -0.45;
+  walker2.root.position.set(3.2, plazaY, 1.6);
+  walker2.root.rotation.y = -0.55;
   scene.add(walker2.root);
 
   const greeter = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'neutral' });
-  greeter.root.position.set(0.95, plazaY, 5.6);
-  greeter.root.rotation.y = 1.2;
+  greeter.root.position.set(2.3, plazaY, 5.95);
+  greeter.root.rotation.y = 1.25;
   scene.add(greeter.root);
 
   const update = (t: number) => {
@@ -2231,8 +2243,8 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     ring3.rotation.z = t * 0.95;
 
     hunain.setWalkLook(t, Math.sin(t * 2.0) * 0.22, 0, 5.4);
-    hunain.root.position.x = 3.4 - Math.min(1.1, t * 0.07);
-    hunain.root.rotation.y = -Math.PI * 0.48;
+    hunain.root.position.x = 4.8 - Math.min(1.2, t * 0.06);
+    hunain.root.rotation.y = -Math.PI * 0.45;
 
     greeter.setExplain(t, 0.3);
     scholarA.setPoint(t, 1, 0.2);
@@ -2241,7 +2253,7 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     astrolabePeer.setTalk(t, 1.8);
 
     walker1.setWalkLook(t, Math.sin(t * 1.8) * 0.25, 0, 4.8);
-    walker1.root.position.x = -3.6 + Math.min(2.2, t * 0.11);
+    walker1.root.position.x = -5.2 + Math.min(2.6, t * 0.12);
     walker1.root.rotation.y = Math.PI * 0.45;
     walker2.setTalk(t, 0.9);
 
@@ -2262,25 +2274,25 @@ export function createBaghdadCityFlythroughScene(): SceneController {
       const p2 = THREE.MathUtils.smoothstep(t, 8.5, 14.8);
       camera.position.set(
         THREE.MathUtils.lerp(0.0, 1.2, p2),
-        THREE.MathUtils.lerp(25.0, 5.4, p2),
-        THREE.MathUtils.lerp(50.0, 15.6, p2)
+        THREE.MathUtils.lerp(25.0, 5.6, p2),
+        THREE.MathUtils.lerp(50.0, 16.0, p2)
       );
       camera.lookAt(
         0.0,
-        THREE.MathUtils.lerp(2.0, 2.4, p2),
+        THREE.MathUtils.lerp(2.0, 2.6, p2),
         THREE.MathUtils.lerp(-2.5, -0.5, p2)
       );
     } else {
       const p3 = THREE.MathUtils.smoothstep(t, 14.8, 21.0);
       camera.position.set(
-        THREE.MathUtils.lerp(1.2, -1.4, p3),
-        THREE.MathUtils.lerp(5.4, 3.4, p3),
-        THREE.MathUtils.lerp(15.6, 10.6, p3)
+        THREE.MathUtils.lerp(1.2, -1.2, p3),
+        THREE.MathUtils.lerp(5.6, 4.2, p3),
+        THREE.MathUtils.lerp(16.0, 12.6, p3)
       );
       camera.lookAt(
         0.0,
-        THREE.MathUtils.lerp(2.4, 2.1, p3),
-        THREE.MathUtils.lerp(-0.5, 1.2, p3)
+        THREE.MathUtils.lerp(2.6, 2.75, p3),
+        THREE.MathUtils.lerp(-0.5, 0.0, p3)
       );
     }
   };
