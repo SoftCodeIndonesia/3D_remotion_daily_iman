@@ -1,18 +1,17 @@
 {
-  "name": "daily-iman-al-fatih-1453",
+  "name": "bayt-al-hikmah-explainer",
   "version": "1.0.0",
   "private": true,
-  "description": "Daily Iman — Full HD (1920x1080) 3D Long-Form YouTube Explainer: Muhammad Al-Fatih & 70 Ships Over the Mountain (1453)",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts FullEpisode out/final-video.mp4",
-    "typecheck": "tsc --noEmit"
+    "render:ch01": "remotion render src/index.ts Chapter01 out/bayt-al-hikmah-ch01-1min.mp4",
+    "still:ch01": "remotion still src/index.ts Chapter01"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.242",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "remotion": "^4.0.242",
+    "@remotion/cli": "^4.0.242",
     "three": "^0.170.0"
   },
   "devDependencies": {

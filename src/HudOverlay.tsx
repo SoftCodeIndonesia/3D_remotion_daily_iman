@@ -18,6 +18,8 @@ export interface HudCue {
   redBanner?: string;
   checkBadge?: boolean;
   topPx?: number;
+  chapterBadge?: { label: string; title: string };
+  locationPill?: { text: string; leftPct: number; topPct: number };
 }
 
 export interface HudOverlayProps {
@@ -34,20 +36,20 @@ const TITLE_STYLE: React.CSSProperties = {
   textTransform: 'uppercase',
   letterSpacing: '-0.02em',
   color: '#FFFFFF',
-  WebkitTextStroke: '4px #0E0E0E',
+  WebkitTextStroke: '3.5px #0E0E0E',
   paintOrder: 'stroke fill',
-  textShadow: '0 8px 20px rgba(0,0,0,0.65)',
-  lineHeight: 1.08,
+  textShadow: '0 6px 16px rgba(0,0,0,0.62)',
+  lineHeight: 1.06,
 };
 
 const RED_BANNER_STYLE: React.CSSProperties = {
   display: 'inline-block',
-  background: 'linear-gradient(180deg, #D92626 0%, #991616 100%)',
-  border: '4px solid #121212',
-  borderRadius: 16,
-  padding: '10px 38px',
-  boxShadow: '0 10px 28px rgba(0,0,0,0.58)',
-  marginTop: 10,
+  background: 'linear-gradient(180deg, #DC2626 0%, #991B1B 100%)',
+  border: '3.5px solid #121212',
+  borderRadius: 14,
+  padding: '8px 30px',
+  boxShadow: '0 8px 22px rgba(0,0,0,0.52)',
+  marginTop: 8,
 };
 
 /**
@@ -125,15 +127,15 @@ const OfficialLogoWatermark: React.FC<{ logoFile: string }> = ({ logoFile }) => 
     <div
       style={{
         position: 'absolute',
-        top: 28,
-        right: 38,
+        top: 26,
+        right: 36,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(15, 18, 28, 0.42)',
-        padding: '10px 22px',
-        borderRadius: 18,
-        border: '1.5px solid rgba(255, 245, 230, 0.22)',
+        background: 'rgba(15, 18, 28, 0.45)',
+        padding: '10px 20px',
+        borderRadius: 16,
+        border: '1.5px solid rgba(255, 245, 230, 0.24)',
         backdropFilter: 'blur(5px)',
         boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
       }}
@@ -142,7 +144,7 @@ const OfficialLogoWatermark: React.FC<{ logoFile: string }> = ({ logoFile }) => 
         src={dataUrl}
         alt="Daily Iman"
         style={{
-          height: 54,
+          height: 50,
           width: 'auto',
           display: 'block',
           filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.7))',
@@ -153,8 +155,8 @@ const OfficialLogoWatermark: React.FC<{ logoFile: string }> = ({ logoFile }) => 
 };
 
 /**
- * Auto-scaling Full HD (1920x1080) Reusable HUD Overlay with official Daily Iman logo watermark
- * and spring-animated documentary headlines & crimson punchline banners.
+ * Full HD (1920x1080) Reusable HUD Overlay with Daily Iman watermark,
+ * compact Setau Kita style titles, top-left Chapter Badge, and map/city Location Pills.
  */
 export const HudOverlay: React.FC<HudOverlayProps> = ({
   logoFile = 'daily-iman-logo.jpg',
@@ -174,17 +176,15 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         height: 1080,
       }}
     >
-      {/* Official Daily Iman Calligraphic Logo Watermark */}
       <OfficialLogoWatermark logoFile={logoFile} />
 
-      {/* Dynamic Shot-Synced Headlines & Crimson Punchline Banners */}
       {cues.map((cue) => {
         if (frame < cue.startFrame || frame >= cue.endFrame) return null;
         const localFrame = frame - cue.startFrame;
         const pop = spring({
           frame: localFrame,
           fps,
-          config: { damping: 13, stiffness: 230 },
+          config: { damping: 14, stiffness: 220 },
         });
         const fadeOut = interpolate(
           frame,
@@ -194,66 +194,161 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         );
 
         return (
-          <div
-            key={cue.id}
-            style={{
-              position: 'absolute',
-              top: cue.topPx ?? 108,
-              left: 0,
-              right: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              opacity: fadeOut,
-              transform: `scale(${pop})`,
-            }}
-          >
-            {cue.topText && (
+          <React.Fragment key={cue.id}>
+            {/* Reference Image 2 style: Top-left Chapter Badge */}
+            {cue.chapterBadge && (
               <div
                 style={{
+                  position: 'absolute',
+                  top: 32,
+                  left: 40,
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: 22,
+                  alignItems: 'stretch',
+                  opacity: fadeOut,
+                  transform: `scale(${pop})`,
+                  transformOrigin: 'top left',
+                  border: '3px solid #111111',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  boxShadow: '0 8px 20px rgba(0,0,0,0.48)',
                 }}
               >
-                <span style={{ ...TITLE_STYLE, fontSize: 92 }}>{cue.topText}</span>
-                {cue.checkBadge && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 84,
-                      height: 84,
-                      borderRadius: 16,
-                      background: '#22C55E',
-                      border: '5px solid #0E0E0E',
-                      boxShadow: '0 8px 20px rgba(0,0,0,0.48)',
-                      color: '#FFFFFF',
-                      fontSize: 56,
-                      fontWeight: 900,
-                    }}
-                  >
-                    ✓
-                  </span>
-                )}
+                <div
+                  style={{
+                    background: '#FACC15',
+                    color: '#111111',
+                    fontFamily: '"Montserrat", "Arial Black", sans-serif',
+                    fontWeight: 900,
+                    fontSize: 30,
+                    padding: '10px 22px',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  {cue.chapterBadge.label}
+                </div>
+                <div
+                  style={{
+                    background: 'rgba(17, 24, 39, 0.92)',
+                    color: '#FFFFFF',
+                    fontFamily: '"Montserrat", "Arial Black", sans-serif',
+                    fontWeight: 800,
+                    fontSize: 30,
+                    padding: '10px 26px',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {cue.chapterBadge.title}
+                </div>
               </div>
             )}
 
-            {cue.redBanner && (
-              <div style={{ ...RED_BANNER_STYLE, transform: 'rotate(-1.1deg)' }}>
-                <span
+            {/* Reference Image 1 style: Sleek Location Pill with Pointer */}
+            {cue.locationPill && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${cue.locationPill.leftPct}%`,
+                  top: `${cue.locationPill.topPct}%`,
+                  transform: `translate(-50%, -100%) scale(${pop})`,
+                  opacity: fadeOut,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <div
                   style={{
-                    ...TITLE_STYLE,
-                    fontSize: 88,
-                    WebkitTextStroke: '3.5px #0E0E0E',
+                    background: 'rgba(15, 23, 42, 0.88)',
+                    border: '3px solid #F8FAFC',
+                    borderRadius: 28,
+                    padding: '10px 30px',
+                    color: '#FFFFFF',
+                    fontFamily: '"Montserrat", "Arial Black", sans-serif',
+                    fontWeight: 900,
+                    fontSize: 34,
+                    letterSpacing: '0.03em',
+                    boxShadow: '0 10px 24px rgba(0,0,0,0.55)',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {cue.redBanner}
-                </span>
+                  {cue.locationPill.text}
+                </div>
+                <div
+                  style={{
+                    width: 0,
+                    height: 0,
+                    borderLeft: '14px solid transparent',
+                    borderRight: '14px solid transparent',
+                    borderTop: '16px solid #F8FAFC',
+                    marginTop: -1,
+                  }}
+                />
               </div>
             )}
-          </div>
+
+            {/* Reference Image 3 style: Compact Center Headline & Crimson Pill */}
+            {(cue.topText || cue.redBanner) && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: cue.topPx ?? 28,
+                  left: 0,
+                  right: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  opacity: fadeOut,
+                  transform: `scale(${pop})`,
+                }}
+              >
+                {cue.topText && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 18,
+                    }}
+                  >
+                    <span style={{ ...TITLE_STYLE, fontSize: 68 }}>{cue.topText}</span>
+                    {cue.checkBadge && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 64,
+                          height: 64,
+                          borderRadius: 14,
+                          background: '#22C55E',
+                          border: '4px solid #0E0E0E',
+                          boxShadow: '0 6px 16px rgba(0,0,0,0.45)',
+                          color: '#FFFFFF',
+                          fontSize: 42,
+                          fontWeight: 900,
+                        }}
+                      >
+                        ✓
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {cue.redBanner && (
+                  <div style={{ ...RED_BANNER_STYLE, transform: 'rotate(-1.0deg)' }}>
+                    <span
+                      style={{
+                        ...TITLE_STYLE,
+                        fontSize: 62,
+                        WebkitTextStroke: '3px #0E0E0E',
+                      }}
+                    >
+                      {cue.redBanner}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </React.Fragment>
         );
       })}
     </AbsoluteFill>

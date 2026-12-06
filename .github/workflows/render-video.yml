@@ -1,64 +1,53 @@
-name: Render Full HD 3D Video (6 Chapters Parallel + Merge)
+name: Render Bayt al-Hikmah v2 (8 Parallel Chunks)
 
 on:
   push:
     branches:
-      - main
+      - bayt-al-hikmah
   workflow_dispatch:
-    inputs:
-      chapter:
-        description: 'Chapter to render (all = Chapter01..Chapter06 + merged final-video-1080p)'
-        required: true
-        default: 'all'
-        type: choice
-        options:
-          - all
-          - Chapter01
-          - Chapter02
-          - Chapter03
-          - Chapter04
-          - Chapter05
-          - Chapter06
 
 jobs:
   # ==========================================================================
-  # 1. Plan Chapters Matrix
+  # 1. Plan 8 Frame Chunks (1800 frames -> 00..07)
   # ==========================================================================
   plan:
-    name: 1. Plan 1080p Chapters
+    name: 1. Plan 8 Frame Chunks
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.calc.outputs.matrix }}
     steps:
-      - name: Build chapter matrix
+      - name: Calculate 8 frame chunks
         id: calc
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          SELECTED_CHAPTER: ${{ inputs.chapter || 'all' }}
         run: |
           node -e '
             const fs = require("fs");
-            const all = [
-              { id: "Chapter01", file: "chapter-01.mp4", name: "chapter-01" },
-              { id: "Chapter02", file: "chapter-02.mp4", name: "chapter-02" },
-              { id: "Chapter03", file: "chapter-03.mp4", name: "chapter-03" },
-              { id: "Chapter04", file: "chapter-04.mp4", name: "chapter-04" },
-              { id: "Chapter05", file: "chapter-05.mp4", name: "chapter-05" },
-              { id: "Chapter06", file: "chapter-06.mp4", name: "chapter-06" },
-            ];
-            const selected = process.env.EVENT_NAME === "push" || process.env.SELECTED_CHAPTER === "all"
-              ? all
-              : all.filter((c) => c.id === process.env.SELECTED_CHAPTER);
-            const matrix = JSON.stringify({ include: selected });
-            console.log("Selected matrix:", matrix);
+            const totalFrames = 1800;
+            const numChunks = 8;
+            const base = Math.floor(totalFrames / numChunks);
+            const rem = totalFrames % numChunks;
+            const include = [];
+            let cursor = 0;
+            for (let i = 0; i < numChunks; i++) {
+              const count = base + (i < rem ? 1 : 0);
+              const start = cursor;
+              const end = cursor + count - 1;
+              cursor += count;
+              include.push({
+                chunk: String(i).padStart(2, "0"),
+                start,
+                end,
+              });
+            }
+            const matrix = JSON.stringify({ include });
+            console.log("Total frames:", totalFrames, "Matrix:", matrix);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\n`);
           '
 
   # ==========================================================================
-  # 2. Render Each Chapter (1920x1080) on Separate Runners in Parallel
+  # 2. Render 8 Chunks in Parallel on Ubuntu Runners
   # ==========================================================================
   render:
-    name: "2. Render ${{ matrix.id }} (1920x1080)"
+    name: "2. Render Chunk ${{ matrix.chunk }} (${{ matrix.start }}-${{ matrix.end }})"
     needs: plan
     runs-on: ubuntu-latest
     strategy:
@@ -80,38 +69,42 @@ jobs:
       - name: Ensure Chrome Headless Shell
         run: npx remotion browser ensure
 
-      - name: Render ${{ matrix.id }} to out/${{ matrix.file }}
+      - name: Render chunk ${{ matrix.chunk }} (frames ${{ matrix.start }}-${{ matrix.end }})
         run: |
           mkdir -p out
-          npx remotion render src/index.ts "${{ matrix.id }}" "out/${{ matrix.file }}" \
+          npx remotion render src/index.ts Chapter01 "out/chunk-${{ matrix.chunk }}.mp4" \
+            --frames="${{ matrix.start }}-${{ matrix.end }}" \
             --gl=swangle \
             --codec=h264 \
             --pixel-format=yuv420p \
             --concurrency=1 \
+            --muted \
             --timeout=120000
-          ls -lh "out/${{ matrix.file }}"
+          ls -lh "out/chunk-${{ matrix.chunk }}.mp4"
 
-      - name: Upload ${{ matrix.name }} artifact
+      - name: Upload chunk-${{ matrix.chunk }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
-          path: out/${{ matrix.file }}
-          retention-days: 7
+          name: chunk-${{ matrix.chunk }}
+          path: out/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 2
 
   # ==========================================================================
-  # 3. Concatenate All 6 Chapters into Final Full HD 1080p Episode
+  # 3. Concatenate All 8 Chunks & Mux chapter-01.wav
   # ==========================================================================
   merge:
-    name: 3. Merge Chapters -> final-video-1080p.mp4
+    name: 3. Merge 8 Chunks -> bayt-al-hikmah-ch01-v2-1min.mp4
     needs: render
-    if: ${{ github.event_name == 'push' || inputs.chapter == 'all' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download all rendered chapter artifacts
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all 8 rendered chunks
         uses: actions/download-artifact@v4
         with:
-          pattern: chapter-*
-          path: chapters
+          pattern: chunk-*
+          path: chunks
           merge-multiple: true
 
       - name: Install FFmpeg
@@ -119,31 +112,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Verify and concatenate chapters 01..06
+      - name: Concatenate chunks losslessly and mux public/chapter-01.wav
         run: |
           mkdir -p out
-          ls -lh chapters/
-          printf "" > chapters/list.txt
-          for i in 01 02 03 04 05 06; do
-            if [ ! -f "chapters/chapter-${i}.mp4" ]; then
-              echo "ERROR: Missing chapters/chapter-${i}.mp4"
+          ls -lh chunks/
+          printf "" > chunks/list.txt
+          for i in 00 01 02 03 04 05 06 07; do
+            if [ ! -f "chunks/chunk-${i}.mp4" ]; then
+              echo "ERROR: Missing chunks/chunk-${i}.mp4"
               exit 1
             fi
-            echo "file '$(pwd)/chapters/chapter-${i}.mp4'" >> chapters/list.txt
+            echo "file '$(pwd)/chunks/chunk-${i}.mp4'" >> chunks/list.txt
           done
-          cat chapters/list.txt
+          cat chunks/list.txt
           ffmpeg -y \
-            -f concat -safe 0 -i chapters/list.txt \
+            -f concat -safe 0 -i chunks/list.txt \
+            -i public/chapter-01.wav \
+            -map 0:v:0 -map 1:a:0 \
             -c:v copy \
             -c:a aac -b:a 192k -ar 48000 -ac 2 \
+            -shortest \
             -movflags +faststart \
-            out/final-video-1080p.mp4
-          ls -lh out/final-video-1080p.mp4
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/final-video-1080p.mp4
+            out/bayt-al-hikmah-ch01-v2-1min.mp4
+          ls -lh out/bayt-al-hikmah-ch01-v2-1min.mp4
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/bayt-al-hikmah-ch01-v2-1min.mp4
 
-      - name: Upload final-video-1080p artifact (14 days retention)
+      - name: Upload final video artifact
         uses: actions/upload-artifact@v4
         with:
-          name: final-video-1080p
-          path: out/final-video-1080p.mp4
+          name: bayt-al-hikmah-ch01-v2-1min
+          path: out/bayt-al-hikmah-ch01-v2-1min.mp4
           retention-days: 14

@@ -7,13 +7,7 @@ import {
   createTorsoTexture,
 } from './textures';
 
-export type HeadgearType =
-  | 'hairCap'
-  | 'byzantineHelmet'
-  | 'turban'
-  | 'sultanTurban'
-  | 'glasses'
-  | 'none';
+export type HeadgearType = 'hairCap' | 'byzantineHelmet' | 'turban' | 'none';
 
 export interface BeanCharacterOptions {
   armor: ArmorStyle;
@@ -80,16 +74,16 @@ export class BeanCharacter {
     this.headGroup.add(headMesh);
 
     // 3. Curved 2D Cartoon Face Decal hugging front (+Z) of head
-    // In Three.js SphereGeometry, phi=PI/2 points along +Z!
     const faceGeo = new THREE.SphereGeometry(
-      0.324,
+      0.323,
       20,
       16,
-      Math.PI * 0.26,
+      -Math.PI * 0.24,
       Math.PI * 0.48,
       Math.PI * 0.30,
       Math.PI * 0.44
     );
+    faceGeo.rotateY(Math.PI / 2);
     const faceMat = new THREE.MeshBasicMaterial({
       map: createFaceTexture(opts.expression ?? 'neutral'),
       transparent: true,
@@ -263,54 +257,16 @@ export class BeanCharacter {
       });
       const topWrap = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 18), clothMat);
       topWrap.scale.set(1.08, 0.68, 1.08);
-      topWrap.position.set(0, 0.16, 0);
+      topWrap.position.set(0, 0.20, 0);
       topWrap.castShadow = true;
       addInkOutline(topWrap, 1.04);
       this.headGroup.add(topWrap);
 
       const rimBand = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.088, 14, 26), clothMat);
       rimBand.rotation.x = Math.PI / 2;
-      rimBand.position.set(0, 0.09, 0);
+      rimBand.position.set(0, 0.13, 0);
       addInkOutline(rimBand, 1.045);
       this.headGroup.add(rimBand);
-    } else if (type === 'sultanTurban') {
-      // Iconic Ottoman Sultan Muhammad Al-Fatih tall crimson taj + white wrapped turban + gold jewel
-      const whiteCloth = new THREE.MeshStandardMaterial({ color: 0xf7f3ed, roughness: 0.8 });
-      const redVelvet = new THREE.MeshStandardMaterial({ color: 0x9e1b24, roughness: 0.72 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.82 });
-
-      const taj = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.42, 20), redVelvet);
-      taj.position.set(0, 0.28, 0);
-      addInkOutline(taj, 1.045);
-      this.headGroup.add(taj);
-
-      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.11, 14, 28), whiteCloth);
-      wrap.rotation.x = Math.PI / 2;
-      wrap.position.set(0, 0.12, 0);
-      addInkOutline(wrap, 1.045);
-      this.headGroup.add(wrap);
-
-      const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), goldMat);
-      jewel.position.set(0, 0.17, 0.38);
-      this.headGroup.add(jewel);
-    } else if (type === 'glasses') {
-      // Neat dark hair cap + round black scientist glasses
-      const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.33, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42),
-        new THREE.MeshStandardMaterial({ color: 0x262220, roughness: 0.85 })
-      );
-      hair.position.set(0, 0.02, -0.01);
-      addInkOutline(hair, 1.04);
-      this.headGroup.add(hair);
-
-      const frameMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      const leftLens = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.013, 8, 20), frameMat);
-      leftLens.position.set(-0.095, 0.01, 0.325);
-      const rightLens = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.013, 8, 20), frameMat);
-      rightLens.position.set(0.095, 0.01, 0.325);
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.016, 0.016), frameMat);
-      bridge.position.set(0, 0.01, 0.328);
-      this.headGroup.add(leftLens, rightLens, bridge);
     }
   }
 
@@ -453,78 +409,73 @@ export class BeanCharacter {
   }
 
   /**
-   * 1-of-1 Exaggerated Laughing Pose (leaning forward, clutching belly / pointing mockingly, shaking shoulders!)
+   * Walking gait while actively turning head to scan bookshelves/surroundings.
    */
-  public setLaughBend(t: number, phase = 0) {
-    const bounce = Math.sin(t * 16 + phase);
-    this.bodyGroup.position.y = Math.abs(bounce) * 0.055;
-    this.bodyGroup.rotation.x = 0.24 + bounce * 0.09;
-    this.bodyGroup.rotation.z = Math.cos(t * 8 + phase) * 0.06;
-    this.leftShoulder.rotation.set(-0.65, 0.45, 0.25);
-    this.leftElbow.rotation.set(-0.85, 0, 0);
-    this.rightShoulder.rotation.set(-1.35 + bounce * 0.2, -0.15, -0.18);
-    this.rightElbow.rotation.set(-0.1, 0, 0);
-    this.leftHip.rotation.set(-0.18, 0, 0);
-    this.rightHip.rotation.set(-0.18, 0, 0);
-  }
-
-  /**
-   * 1-of-1 Slapstick Fall-Backward Laughing Pose (tipping back with legs kicking up in the air!)
-   */
-  public setLaughFallBack(t: number, phase = 0) {
-    const kick = Math.sin(t * 18 + phase);
-    this.bodyGroup.position.y = 0.14;
-    this.bodyGroup.rotation.x = -1.05 + kick * 0.08;
-    this.bodyGroup.rotation.z = 0.12;
-    this.leftShoulder.rotation.set(-1.9 + kick * 0.3, 0, 0.45);
-    this.rightShoulder.rotation.set(-1.9 - kick * 0.3, 0, -0.45);
-    this.leftHip.rotation.set(-1.1 + kick * 0.35, 0, 0);
-    this.rightHip.rotation.set(-1.1 - kick * 0.35, 0, 0);
-    this.leftKnee.rotation.set(0.35, 0, 0);
-    this.rightKnee.rotation.set(0.35, 0, 0);
-  }
-
-  /**
-   * 1-of-1 Decisive Command / Proud Gesture Pose (pointing boldly toward a target!)
-   */
-  public setPointCommand(t: number, phase = 0) {
-    const breath = Math.sin(t * 3.0 + phase);
-    this.bodyGroup.position.y = breath * 0.015;
-    this.bodyGroup.rotation.x = 0.08;
-    this.bodyGroup.rotation.z = 0;
-    this.leftShoulder.rotation.set(0.15, 0, 0.22);
-    this.leftElbow.rotation.set(-0.35, 0, 0);
-    this.rightShoulder.rotation.set(-1.42 + breath * 0.06, -0.15, -0.12);
-    this.rightElbow.rotation.set(-0.08, 0, 0);
-    this.leftHip.rotation.set(-0.1, 0, 0);
-    this.rightHip.rotation.set(0.1, 0, 0);
-  }
-
-  /**
-   * 1-of-1 Exhausted / Slumped Pose (drooped shoulders, head down, heavy arms)
-   */
-  public setSlumpExhausted(t: number, phase = 0) {
-    const sigh = Math.sin(t * 2.2 + phase);
-    this.bodyGroup.position.y = -0.04 + sigh * 0.02;
-    this.bodyGroup.rotation.x = 0.28 + sigh * 0.04;
-    this.bodyGroup.rotation.z = 0.04;
-    this.leftShoulder.rotation.set(0.35, 0, 0.12);
-    this.rightShoulder.rotation.set(0.35, 0, -0.12);
-    this.leftElbow.rotation.set(-0.15, 0, 0);
-    this.rightElbow.rotation.set(-0.15, 0, 0);
-    this.leftHip.rotation.set(-0.12, 0, 0);
-    this.rightHip.rotation.set(-0.12, 0, 0);
-  }
-
-  /**
-   * 1-of-1 Frantic Work-Carry Pose (running fast with both arms raised carrying heavy timber/barrels!)
-   */
-  public setWorkCarry(t: number, speed = 9.5) {
+  public setWalkLook(t: number, lookYaw = 0, scanArm = 0, speed = 6.2) {
     this.setWalk(t, speed);
-    this.bodyGroup.rotation.x = 0.16;
-    this.leftShoulder.rotation.set(-1.35, 0.25, 0.15);
-    this.rightShoulder.rotation.set(-1.35, -0.25, -0.15);
+    this.headGroup.rotation.y = lookYaw;
+    this.headGroup.rotation.z = Math.sin(t * 2.1) * 0.05;
+    if (scanArm > 0.01) {
+      const a = THREE.MathUtils.clamp(scanArm, 0, 1);
+      this.rightShoulder.rotation.set(-0.78 * a, -0.22 * a, -0.18 * a);
+      this.rightElbow.rotation.set(-0.72 * a, 0, 0);
+    }
+  }
+
+  /**
+   * Realistic seated pose on a stool/chair (seatTopY ~ 0.42 when root.position.y = -0.02).
+   * Zero clipping: thighs extend forward, shins drop straight down.
+   */
+  public setSit(t: number, phase = 0) {
+    const breath = Math.sin(t * 2.3 + phase) * 0.008;
+    this.bodyGroup.position.y = -0.06 + breath;
+    this.bodyGroup.rotation.x = 0.03;
+    this.bodyGroup.rotation.z = 0;
+
+    this.leftHip.rotation.set(-Math.PI * 0.48, 0.06, 0);
+    this.rightHip.rotation.set(-Math.PI * 0.48, -0.06, 0);
+    this.leftKnee.rotation.set(Math.PI * 0.48, 0, 0);
+    this.rightKnee.rotation.set(Math.PI * 0.48, 0, 0);
+
+    this.leftShoulder.rotation.set(-0.22, 0.12, 0.14);
+    this.rightShoulder.rotation.set(-0.22, -0.12, -0.14);
+    this.leftElbow.rotation.set(-0.35, 0, 0);
+    this.rightElbow.rotation.set(-0.35, 0, 0);
+  }
+
+  /**
+   * Seated writing pose: left hand steadies scroll, right hand writes with reed pen above desk.
+   */
+  public setSitWrite(t: number, phase = 0) {
+    this.setSit(t, phase);
+    this.bodyGroup.rotation.x = 0.14;
+    this.headGroup.rotation.x = 0.22;
+    this.headGroup.rotation.y = Math.sin(t * 2.2 + phase) * 0.06;
+
+    this.leftShoulder.rotation.set(-0.72, 0.25, 0.12);
     this.leftElbow.rotation.set(-0.55, 0, 0);
-    this.rightElbow.rotation.set(-0.55, 0, 0);
+
+    this.rightShoulder.rotation.set(
+      -0.78 + Math.sin(t * 9 + phase) * 0.03,
+      -0.18 + Math.sin(t * 7 + phase) * 0.10,
+      -0.10
+    );
+    this.rightElbow.rotation.set(-0.62, 0, Math.cos(t * 7 + phase) * 0.06);
+  }
+
+  /**
+   * Standing relaxed pose holding a smartphone cleanly in front of chest.
+   */
+  public setHoldPhone(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    this.headGroup.rotation.x = 0.24;
+    this.headGroup.rotation.y = Math.sin(t * 1.8 + phase) * 0.04;
+
+    this.leftShoulder.rotation.set(-0.82, 0.34, 0.14);
+    this.leftElbow.rotation.set(-0.78, 0, 0);
+
+    const tap = Math.sin(t * 10 + phase) * 0.03;
+    this.rightShoulder.rotation.set(-0.82 + tap, -0.34, -0.14);
+    this.rightElbow.rotation.set(-0.78 - tap, 0, 0);
   }
 }

@@ -4,21 +4,14 @@ export type ArmorStyle =
   | 'peasantBrown'
   | 'byzantineBlue'
   | 'enemyGreen'
-  | 'enemyBrown'
-  | 'ottomanSultan'
-  | 'ottomanRed'
-  | 'labCoat';
+  | 'enemyBrown';
 
 export type FaceExpression =
   | 'neutral'
   | 'focused'
   | 'worried'
   | 'panicked'
-  | 'smug'
-  | 'dead'
-  | 'laughTears'
-  | 'shockTinyPupil'
-  | 'awkwardTeeth';
+  | 'confused';
 
 export type SkyMood = 'twilight' | 'sunset';
 
@@ -134,56 +127,6 @@ export function createTorsoTexture(style: ArmorStyle): THREE.CanvasTexture {
     ctx.fillRect(0, 312, 512, 32);
     ctx.fillStyle = '#D4A84F';
     ctx.fillRect(236, 316, 40, 24);
-  } else if (style === 'ottomanSultan') {
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#9E1B24');
-    grad.addColorStop(1, '#5E0E14');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
-    // Gold vertical imperial trim down front center
-    ctx.fillStyle = '#EAB308';
-    ctx.fillRect(230, 0, 52, 512);
-    ctx.fillStyle = '#7A1218';
-    ctx.fillRect(244, 0, 24, 512);
-    // Gold sash belt
-    ctx.fillStyle = '#FACC15';
-    ctx.fillRect(0, 308, 512, 36);
-    ctx.fillStyle = '#B91C1C';
-    ctx.fillRect(238, 314, 36, 24);
-  } else if (style === 'ottomanRed') {
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#A82626');
-    grad.addColorStop(1, '#6E1717');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = 'rgba(40, 8, 8, 0.55)';
-    ctx.lineWidth = 2;
-    for (let y = 0; y < 512; y += 26) {
-      for (let x = 0; x < 512; x += 26) {
-        ctx.strokeRect(x, y, 26, 26);
-      }
-    }
-    ctx.fillStyle = '#26180F';
-    ctx.fillRect(0, 312, 512, 30);
-    ctx.fillStyle = '#EAB308';
-    ctx.fillRect(238, 316, 36, 22);
-  } else if (style === 'labCoat') {
-    ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(0, 0, 512, 512);
-    // Blue shirt + tie down center
-    ctx.fillStyle = '#93C5FD';
-    ctx.fillRect(228, 0, 56, 160);
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fillRect(248, 12, 16, 145);
-    // Lab coat lapels & seam
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(256, 160);
-    ctx.lineTo(256, 512);
-    ctx.stroke();
-    ctx.strokeRect(140, 280, 74, 70);
-    ctx.strokeRect(298, 280, 74, 70);
   } else {
     // enemyBrown (turbaned rowers quilted tunic)
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
@@ -275,131 +218,27 @@ export function createFaceTexture(expression: FaceExpression): THREE.CanvasTextu
     ctx.beginPath();
     ctx.ellipse(128, 160, 11, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
-  } else if (expression === 'smug') {
+  } else if (expression === 'confused') {
+    // One raised curious eyebrow, one flat/lowered eyebrow, questioning mouth
     ctx.beginPath();
-    ctx.arc(88, 122, 7.5, 0, Math.PI * 2);
-    ctx.arc(168, 122, 7.5, 0, Math.PI * 2);
+    ctx.arc(88, 124, 8.5, 0, Math.PI * 2);
+    ctx.arc(168, 120, 7.5, 0, Math.PI * 2);
     ctx.fill();
+
     ctx.lineWidth = 5.5;
+    // Left eyebrow arched high, right eyebrow lowered & flat
     ctx.beginPath();
-    ctx.moveTo(72, 102);
-    ctx.lineTo(104, 102);
-    ctx.moveTo(152, 98);
-    ctx.lineTo(184, 106);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(110, 156);
-    ctx.quadraticCurveTo(132, 166, 152, 148);
-    ctx.stroke();
-  } else if (expression === 'dead') {
-    ctx.lineWidth = 6.5;
-    // Left X
-    ctx.beginPath();
-    ctx.moveTo(74, 106);
-    ctx.lineTo(102, 134);
-    ctx.moveTo(102, 106);
-    ctx.lineTo(74, 134);
-    // Right X
-    ctx.moveTo(154, 106);
-    ctx.lineTo(182, 134);
-    ctx.moveTo(182, 106);
-    ctx.lineTo(154, 134);
-    ctx.stroke();
-    // Wavy KO mouth
-    ctx.beginPath();
-    ctx.moveTo(104, 162);
-    ctx.quadraticCurveTo(116, 152, 128, 162);
-    ctx.quadraticCurveTo(140, 172, 152, 162);
-    ctx.stroke();
-  } else if (expression === 'laughTears') {
-    // Signature VS1Z_Q-Klt8 curved ^ ^ laughing eyes + open grin + blue flying tears!
-    ctx.lineWidth = 6.5;
-    ctx.beginPath();
-    ctx.arc(88, 126, 18, Math.PI * 1.12, Math.PI * 1.88);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(168, 126, 18, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.moveTo(70, 96);
+    ctx.quadraticCurveTo(88, 82, 106, 98);
+    ctx.moveTo(150, 104);
+    ctx.lineTo(186, 98);
     ctx.stroke();
 
-    // Big open laughing D-mouth with white teeth
-    ctx.fillStyle = '#FFFFFF';
+    // Slightly crooked questioning mouth
     ctx.beginPath();
-    ctx.moveTo(96, 148);
-    ctx.lineTo(160, 148);
-    ctx.quadraticCurveTo(128, 194, 96, 148);
-    ctx.fill();
+    ctx.moveTo(112, 158);
+    ctx.quadraticCurveTo(126, 150, 144, 158);
     ctx.stroke();
-
-    // Blue flying tear droplets on both cheeks
-    ctx.fillStyle = '#38BDF8';
-    ctx.beginPath();
-    ctx.ellipse(54, 136, 10, 6, -0.35, 0, Math.PI * 2);
-    ctx.ellipse(202, 136, 10, 6, 0.35, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (expression === 'shockTinyPupil') {
-    // Signature VS1Z_Q-Klt8 huge white eyeballs + tiny pinpoint pupils + sweat drop!
-    ctx.lineWidth = 5.5;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(88, 118, 22, 0, Math.PI * 2);
-    ctx.arc(168, 118, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#141210';
-    ctx.beginPath();
-    ctx.arc(88, 118, 5, 0, Math.PI * 2);
-    ctx.arc(168, 118, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Shocked O-mouth
-    ctx.fillStyle = '#141210';
-    ctx.beginPath();
-    ctx.ellipse(128, 166, 14, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sweat drop on temple
-    ctx.fillStyle = '#38BDF8';
-    ctx.beginPath();
-    ctx.moveTo(206, 76);
-    ctx.quadraticCurveTo(218, 96, 206, 104);
-    ctx.quadraticCurveTo(194, 96, 206, 76);
-    ctx.fill();
-  } else if (expression === 'awkwardTeeth') {
-    // Wide gritting teeth + stressed furrowed brows + sweat drop!
-    ctx.lineWidth = 5.5;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(88, 116, 16, 0, Math.PI * 2);
-    ctx.arc(168, 116, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#141210';
-    ctx.beginPath();
-    ctx.arc(88, 116, 5.5, 0, Math.PI * 2);
-    ctx.arc(168, 116, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clenched white teeth box
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(96, 148, 64, 24);
-    ctx.strokeRect(96, 148, 64, 24);
-    ctx.beginPath();
-    ctx.moveTo(96, 160);
-    ctx.lineTo(160, 160);
-    ctx.moveTo(118, 148);
-    ctx.lineTo(118, 172);
-    ctx.moveTo(138, 148);
-    ctx.lineTo(138, 172);
-    ctx.stroke();
-
-    ctx.fillStyle = '#38BDF8';
-    ctx.beginPath();
-    ctx.moveTo(204, 78);
-    ctx.quadraticCurveTo(216, 98, 204, 106);
-    ctx.quadraticCurveTo(192, 98, 204, 78);
-    ctx.fill();
   } else {
     // panicked
     ctx.lineWidth = 5.5;
