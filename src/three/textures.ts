@@ -15,7 +15,10 @@ export type FaceExpression =
   | 'worried'
   | 'panicked'
   | 'smug'
-  | 'dead';
+  | 'dead'
+  | 'laughTears'
+  | 'shockTinyPupil'
+  | 'awkwardTeeth';
 
 export type SkyMood = 'twilight' | 'sunset';
 
@@ -308,6 +311,95 @@ export function createFaceTexture(expression: FaceExpression): THREE.CanvasTextu
     ctx.quadraticCurveTo(116, 152, 128, 162);
     ctx.quadraticCurveTo(140, 172, 152, 162);
     ctx.stroke();
+  } else if (expression === 'laughTears') {
+    // Signature VS1Z_Q-Klt8 curved ^ ^ laughing eyes + open grin + blue flying tears!
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.arc(88, 126, 18, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(168, 126, 18, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+
+    // Big open laughing D-mouth with white teeth
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(96, 148);
+    ctx.lineTo(160, 148);
+    ctx.quadraticCurveTo(128, 194, 96, 148);
+    ctx.fill();
+    ctx.stroke();
+
+    // Blue flying tear droplets on both cheeks
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.ellipse(54, 136, 10, 6, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(202, 136, 10, 6, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (expression === 'shockTinyPupil') {
+    // Signature VS1Z_Q-Klt8 huge white eyeballs + tiny pinpoint pupils + sweat drop!
+    ctx.lineWidth = 5.5;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(88, 118, 22, 0, Math.PI * 2);
+    ctx.arc(168, 118, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#141210';
+    ctx.beginPath();
+    ctx.arc(88, 118, 5, 0, Math.PI * 2);
+    ctx.arc(168, 118, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shocked O-mouth
+    ctx.fillStyle = '#141210';
+    ctx.beginPath();
+    ctx.ellipse(128, 166, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sweat drop on temple
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.moveTo(206, 76);
+    ctx.quadraticCurveTo(218, 96, 206, 104);
+    ctx.quadraticCurveTo(194, 96, 206, 76);
+    ctx.fill();
+  } else if (expression === 'awkwardTeeth') {
+    // Wide gritting teeth + stressed furrowed brows + sweat drop!
+    ctx.lineWidth = 5.5;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(88, 116, 16, 0, Math.PI * 2);
+    ctx.arc(168, 116, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#141210';
+    ctx.beginPath();
+    ctx.arc(88, 116, 5.5, 0, Math.PI * 2);
+    ctx.arc(168, 116, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clenched white teeth box
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(96, 148, 64, 24);
+    ctx.strokeRect(96, 148, 64, 24);
+    ctx.beginPath();
+    ctx.moveTo(96, 160);
+    ctx.lineTo(160, 160);
+    ctx.moveTo(118, 148);
+    ctx.lineTo(118, 172);
+    ctx.moveTo(138, 148);
+    ctx.lineTo(138, 172);
+    ctx.stroke();
+
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.moveTo(204, 78);
+    ctx.quadraticCurveTo(216, 98, 204, 106);
+    ctx.quadraticCurveTo(192, 98, 204, 78);
+    ctx.fill();
   } else {
     // panicked
     ctx.lineWidth = 5.5;

@@ -80,16 +80,16 @@ export class BeanCharacter {
     this.headGroup.add(headMesh);
 
     // 3. Curved 2D Cartoon Face Decal hugging front (+Z) of head
+    // In Three.js SphereGeometry, phi=PI/2 points along +Z!
     const faceGeo = new THREE.SphereGeometry(
-      0.323,
+      0.324,
       20,
       16,
-      -Math.PI * 0.24,
+      Math.PI * 0.26,
       Math.PI * 0.48,
       Math.PI * 0.30,
       Math.PI * 0.44
     );
-    faceGeo.rotateY(-Math.PI / 2);
     const faceMat = new THREE.MeshBasicMaterial({
       map: createFaceTexture(opts.expression ?? 'neutral'),
       transparent: true,
@@ -450,5 +450,81 @@ export class BeanCharacter {
     this.rightElbow.rotation.set(-0.35, 0, 0);
     this.leftHip.rotation.set(s * 0.26, 0, 0);
     this.rightHip.rotation.set(-s * 0.26, 0, 0);
+  }
+
+  /**
+   * 1-of-1 Exaggerated Laughing Pose (leaning forward, clutching belly / pointing mockingly, shaking shoulders!)
+   */
+  public setLaughBend(t: number, phase = 0) {
+    const bounce = Math.sin(t * 16 + phase);
+    this.bodyGroup.position.y = Math.abs(bounce) * 0.055;
+    this.bodyGroup.rotation.x = 0.24 + bounce * 0.09;
+    this.bodyGroup.rotation.z = Math.cos(t * 8 + phase) * 0.06;
+    this.leftShoulder.rotation.set(-0.65, 0.45, 0.25);
+    this.leftElbow.rotation.set(-0.85, 0, 0);
+    this.rightShoulder.rotation.set(-1.35 + bounce * 0.2, -0.15, -0.18);
+    this.rightElbow.rotation.set(-0.1, 0, 0);
+    this.leftHip.rotation.set(-0.18, 0, 0);
+    this.rightHip.rotation.set(-0.18, 0, 0);
+  }
+
+  /**
+   * 1-of-1 Slapstick Fall-Backward Laughing Pose (tipping back with legs kicking up in the air!)
+   */
+  public setLaughFallBack(t: number, phase = 0) {
+    const kick = Math.sin(t * 18 + phase);
+    this.bodyGroup.position.y = 0.14;
+    this.bodyGroup.rotation.x = -1.05 + kick * 0.08;
+    this.bodyGroup.rotation.z = 0.12;
+    this.leftShoulder.rotation.set(-1.9 + kick * 0.3, 0, 0.45);
+    this.rightShoulder.rotation.set(-1.9 - kick * 0.3, 0, -0.45);
+    this.leftHip.rotation.set(-1.1 + kick * 0.35, 0, 0);
+    this.rightHip.rotation.set(-1.1 - kick * 0.35, 0, 0);
+    this.leftKnee.rotation.set(0.35, 0, 0);
+    this.rightKnee.rotation.set(0.35, 0, 0);
+  }
+
+  /**
+   * 1-of-1 Decisive Command / Proud Gesture Pose (pointing boldly toward a target!)
+   */
+  public setPointCommand(t: number, phase = 0) {
+    const breath = Math.sin(t * 3.0 + phase);
+    this.bodyGroup.position.y = breath * 0.015;
+    this.bodyGroup.rotation.x = 0.08;
+    this.bodyGroup.rotation.z = 0;
+    this.leftShoulder.rotation.set(0.15, 0, 0.22);
+    this.leftElbow.rotation.set(-0.35, 0, 0);
+    this.rightShoulder.rotation.set(-1.42 + breath * 0.06, -0.15, -0.12);
+    this.rightElbow.rotation.set(-0.08, 0, 0);
+    this.leftHip.rotation.set(-0.1, 0, 0);
+    this.rightHip.rotation.set(0.1, 0, 0);
+  }
+
+  /**
+   * 1-of-1 Exhausted / Slumped Pose (drooped shoulders, head down, heavy arms)
+   */
+  public setSlumpExhausted(t: number, phase = 0) {
+    const sigh = Math.sin(t * 2.2 + phase);
+    this.bodyGroup.position.y = -0.04 + sigh * 0.02;
+    this.bodyGroup.rotation.x = 0.28 + sigh * 0.04;
+    this.bodyGroup.rotation.z = 0.04;
+    this.leftShoulder.rotation.set(0.35, 0, 0.12);
+    this.rightShoulder.rotation.set(0.35, 0, -0.12);
+    this.leftElbow.rotation.set(-0.15, 0, 0);
+    this.rightElbow.rotation.set(-0.15, 0, 0);
+    this.leftHip.rotation.set(-0.12, 0, 0);
+    this.rightHip.rotation.set(-0.12, 0, 0);
+  }
+
+  /**
+   * 1-of-1 Frantic Work-Carry Pose (running fast with both arms raised carrying heavy timber/barrels!)
+   */
+  public setWorkCarry(t: number, speed = 9.5) {
+    this.setWalk(t, speed);
+    this.bodyGroup.rotation.x = 0.16;
+    this.leftShoulder.rotation.set(-1.35, 0.25, 0.15);
+    this.rightShoulder.rotation.set(-1.35, -0.25, -0.15);
+    this.leftElbow.rotation.set(-0.55, 0, 0);
+    this.rightElbow.rotation.set(-0.55, 0, 0);
   }
 }

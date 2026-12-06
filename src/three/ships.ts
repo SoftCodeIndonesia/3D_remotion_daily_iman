@@ -40,7 +40,7 @@ function createCurvedHullGeometry(length: number, width: number, depth: number):
 }
 
 export function createWarship(options: {
-  faction: 'byzantine' | 'enemy';
+  faction: 'byzantine' | 'enemy' | 'ottoman';
   length?: number;
   width?: number;
   withSails?: boolean;
@@ -60,7 +60,7 @@ export function createWarship(options: {
   const oars: THREE.Object3D[] = [];
   const crew: BeanCharacter[] = [];
 
-  const hullColor = faction === 'byzantine' ? 0x722017 : 0x2b2019;
+  const hullColor = faction === 'byzantine' ? 0x722017 : faction === 'ottoman' ? 0x5c2416 : 0x2b2019;
   const hullMat = new THREE.MeshStandardMaterial({
     color: hullColor,
     roughness: 0.72,
@@ -106,7 +106,7 @@ export function createWarship(options: {
   root.add(sternPost);
 
   // 2. Shields & Oars along both sides
-  const shieldTex = createShieldTexture(faction);
+  const shieldTex = createShieldTexture(faction === 'byzantine' ? 'byzantine' : 'enemy');
   const shieldMat = new THREE.MeshStandardMaterial({
     map: shieldTex,
     roughness: 0.48,
@@ -145,7 +145,7 @@ export function createWarship(options: {
   // 3. Optional Smooth Billowed Sails
   if (withSails) {
     const sailMat = new THREE.MeshStandardMaterial({
-      color: faction === 'byzantine' ? 0x9e1b1b : 0xf4f2ed,
+      color: faction === 'byzantine' ? 0x9e1b1b : faction === 'ottoman' ? 0xb91c1c : 0xf4f2ed,
       roughness: 0.85,
       side: THREE.DoubleSide,
     });

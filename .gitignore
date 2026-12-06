@@ -2,4 +2,6 @@ node_modules/
 out/
 .DS_Store
 *.log
-public/audio/
+public/audio/full-voiceover.mp3
+final-video.mp4
+final-video.zip

@@ -1,5 +1,14 @@
-import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import React, { useEffect, useState } from 'react';
+import {
+  AbsoluteFill,
+  continueRender,
+  delayRender,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 
 export interface HudCue {
   id: string;
@@ -15,6 +24,7 @@ export interface HudOverlayProps {
   channelName?: string;
   channelMonogram?: string;
   channelSubtitle?: string;
+  logoFile?: string;
   cues: HudCue[];
 }
 
@@ -41,82 +51,131 @@ const RED_BANNER_STYLE: React.CSSProperties = {
 };
 
 /**
- * Full HD (1920x1080) Reusable HUD Overlay with Daily Iman top-right watermark
+ * Loads the official Daily Iman logo image and cleanly keys out pure-white background
+ * into a tight-cropped transparent data URL so it looks crisp on any 3D background.
+ */
+const OfficialLogoWatermark: React.FC<{ logoFile: string }> = ({ logoFile }) => {
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [handle] = useState(() => delayRender('Processing official Daily Iman logo'));
+
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const d = imageData.data;
+
+      let minX = w;
+      let minY = h;
+      let maxX = 0;
+      let maxY = 0;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const r = d[i];
+          const g = d[i + 1];
+          const b = d[i + 2];
+          let a = 255;
+          if (r > 246 && g > 246 && b > 246) {
+            a = 0;
+          } else if (r > 234 && g > 234 && b > 234 && Math.abs(r - b) < 8) {
+            a = Math.max(0, Math.min(255, Math.round(((246 - Math.min(r, g, b)) / 12) * 255)));
+          }
+          d[i + 3] = a;
+          if (a > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      ctx.putImageData(imageData, 0, 0);
+
+      const pad = 8;
+      const cx = Math.max(0, minX - pad);
+      const cy = Math.max(0, minY - pad);
+      const cw = Math.max(1, Math.min(w - cx, maxX - minX + pad * 2));
+      const ch = Math.max(1, Math.min(h - cy, maxY - minY + pad * 2));
+
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      out.getContext('2d')!.drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+      setDataUrl(out.toDataURL('image/png'));
+      continueRender(handle);
+    };
+    img.onerror = () => {
+      continueRender(handle);
+    };
+    img.src = staticFile(logoFile);
+  }, [logoFile, handle]);
+
+  if (!dataUrl) return null;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 28,
+        right: 38,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(15, 18, 28, 0.42)',
+        padding: '10px 22px',
+        borderRadius: 18,
+        border: '1.5px solid rgba(255, 245, 230, 0.22)',
+        backdropFilter: 'blur(5px)',
+        boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
+      }}
+    >
+      <img
+        src={dataUrl}
+        alt="Daily Iman"
+        style={{
+          height: 54,
+          width: 'auto',
+          display: 'block',
+          filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.7))',
+        }}
+      />
+    </div>
+  );
+};
+
+/**
+ * Auto-scaling Full HD (1920x1080) Reusable HUD Overlay with official Daily Iman logo watermark
  * and spring-animated documentary headlines & crimson punchline banners.
  */
 export const HudOverlay: React.FC<HudOverlayProps> = ({
-  channelName = 'DAILY IMAN',
-  channelMonogram = 'DI',
-  channelSubtitle = 'Daily Iman',
+  logoFile = 'daily-iman-logo.jpg',
   cues,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width } = useVideoConfig();
+  const uiScale = width / 1920;
 
   return (
-    <AbsoluteFill style={{ pointerEvents: 'none' }}>
-      {/* Persistent Top-Right Daily Iman Channel Watermark */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 34,
-          right: 42,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          background: 'rgba(15, 20, 34, 0.56)',
-          padding: '8px 20px 8px 10px',
-          borderRadius: 999,
-          border: '2px solid rgba(255,255,255,0.24)',
-          backdropFilter: 'blur(6px)',
-          boxShadow: '0 6px 18px rgba(0,0,0,0.35)',
-        }}
-      >
-        <div
-          style={{
-            width: 46,
-            height: 46,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #E11D48 0%, #991B1B 100%)',
-            border: '2.5px solid #FACC15',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#FFFFFF',
-            fontFamily: '"Montserrat", "Arial Black", sans-serif',
-            fontWeight: 900,
-            fontSize: 19,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          {channelMonogram}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span
-            style={{
-              color: '#FFFFFF',
-              fontFamily: '"Montserrat", "Arial Black", sans-serif',
-              fontWeight: 900,
-              fontSize: 20,
-              letterSpacing: '0.04em',
-              lineHeight: 1.1,
-            }}
-          >
-            {channelName}
-          </span>
-          <span
-            style={{
-              color: '#E2E8F0',
-              fontFamily: 'system-ui, sans-serif',
-              fontWeight: 600,
-              fontSize: 14,
-              lineHeight: 1.25,
-            }}
-          >
-            ▶ {channelSubtitle}
-          </span>
-        </div>
-      </div>
+    <AbsoluteFill
+      style={{
+        pointerEvents: 'none',
+        transform: `scale(${uiScale})`,
+        transformOrigin: 'top left',
+        width: 1920,
+        height: 1080,
+      }}
+    >
+      {/* Official Daily Iman Calligraphic Logo Watermark */}
+      <OfficialLogoWatermark logoFile={logoFile} />
 
       {/* Dynamic Shot-Synced Headlines & Crimson Punchline Banners */}
       {cues.map((cue) => {
