@@ -628,22 +628,6 @@ export function createHunainLibraryLongTake(): SceneController {
 
   let expr: 'confused' | 'worried' = 'confused';
 
-  // Continuous multi-waypoint dolly + 75° orbit spline (NEVER static!)
-  const camPosCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-4.2, 2.25, 3.6),   // 0s: tracking left side ahead of Hunain
-    new THREE.Vector3(-0.6, 2.05, 3.4),   // 3.5s: gliding alongside Hunain past bookshelves
-    new THREE.Vector3(3.8, 1.95, 2.9),    // 6.2s: sweeping orbit around right side
-    new THREE.Vector3(1.15, 1.82, 2.35),  // 8.5s: swinging back into expressive 3/4 medium
-    new THREE.Vector3(1.85, 1.75, 1.95),  // 10.6s: continuing smooth push-in
-  ]);
-  const camLookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.6, 1.35, -1.5),
-    new THREE.Vector3(0.4, 1.42, -1.6),
-    new THREE.Vector3(2.4, 1.48, -1.7),
-    new THREE.Vector3(2.25, 1.44, -1.65),
-    new THREE.Vector3(2.45, 1.42, -1.75),
-  ]);
-
   const update = (t: number) => {
     lamp.update(t);
 
@@ -689,9 +673,33 @@ export function createHunainLibraryLongTake(): SceneController {
     qMark.rotation.y = t * 2.0;
     qMark.position.y = 0.06 + Math.sin(t * 3.2) * 0.05;
 
-    const u = THREE.MathUtils.clamp(t / 10.6, 0, 1);
-    camera.position.copy(camPosCurve.getPointAt(u));
-    camera.lookAt(camLookCurve.getPointAt(u));
+    // v4 Disciplined Camera: side-3/4 tracking dolly -> high 3/4 fast smooth zoom-in -> steady push-in (NO spinning!)
+    if (t < 3.8) {
+      const pWalk = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
+      const hx = THREE.MathUtils.lerp(-2.8, 2.0, pWalk);
+      camera.position.set(hx - 0.85, 2.35, 3.55);
+      camera.lookAt(hx + 0.35, 1.42, -1.65);
+    } else if (t < 6.2) {
+      const pZoom = THREE.MathUtils.smoothstep(t, 3.8, 6.2);
+      camera.position.set(
+        THREE.MathUtils.lerp(1.15, 1.65, pZoom),
+        THREE.MathUtils.lerp(2.35, 1.85, pZoom),
+        THREE.MathUtils.lerp(3.55, 2.20, pZoom)
+      );
+      camera.lookAt(
+        THREE.MathUtils.lerp(2.35, 2.20, pZoom),
+        THREE.MathUtils.lerp(1.42, 1.48, pZoom),
+        -1.70
+      );
+    } else {
+      const pPush = THREE.MathUtils.smoothstep(t, 6.2, 10.6);
+      camera.position.set(
+        THREE.MathUtils.lerp(1.65, 1.80, pPush),
+        THREE.MathUtils.lerp(1.85, 1.74, pPush),
+        THREE.MathUtils.lerp(2.20, 1.75, pPush)
+      );
+      camera.lookAt(2.20, THREE.MathUtils.lerp(1.48, 1.44, pPush), -1.70);
+    }
   };
 
   return { scene, camera, update };
@@ -836,12 +844,6 @@ export function createModernPhoneScene(): SceneController {
   }
 
   let swappedTalking = false;
-  const camCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.35, 1.56, -1.25), // over-the-shoulder seeing glowing phone screen
-    new THREE.Vector3(-1.85, 1.62, 0.85),  // swinging smoothly around side
-    new THREE.Vector3(0.45, 1.66, 2.75),   // front 3/4 view
-    new THREE.Vector3(1.25, 1.72, 2.95),   // continuing dynamic arc
-  ]);
 
   const update = (t: number) => {
     if (t < 1.9) {
@@ -869,9 +871,14 @@ export function createModernPhoneScene(): SceneController {
       card.rotation.y = t * 0.5 + i;
     });
 
-    const u = THREE.MathUtils.clamp(t / 3.6, 0, 1);
-    camera.position.copy(camCurve.getPointAt(u));
-    camera.lookAt(0.12 * u, THREE.MathUtils.lerp(1.12, 1.34, u), 0.2);
+    const u = THREE.MathUtils.smoothstep(t, 0.0, 3.6);
+    // Single controlled high 3/4 arc ending in crisp zoom-in onto character + phone + holo cards (no dizzy 180 spin!)
+    camera.position.set(
+      THREE.MathUtils.lerp(-1.65, 0.35, u),
+      THREE.MathUtils.lerp(2.45, 1.66, u),
+      THREE.MathUtils.lerp(3.25, 2.15, u)
+    );
+    camera.lookAt(0.05, THREE.MathUtils.lerp(1.36, 1.24, u), 0.25);
   };
 
   return { scene, camera, update };
@@ -989,17 +996,6 @@ export function createSeatedScribeScene(): SceneController {
   addInkOutline(pen, 1.08);
   scribe.rightElbow.add(pen);
 
-  const camPosCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.35, 2.25, 1.95), // high left 3/4 showing room, stool & reference codex
-    new THREE.Vector3(-0.35, 1.88, 2.45), // sweeping across front
-    new THREE.Vector3(1.85, 1.62, 1.65),  // swooping down to right close-up on pen & ink
-  ]);
-  const camLookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.95, -0.45),
-    new THREE.Vector3(0, 0.98, -0.35),
-    new THREE.Vector3(0.05, 0.92, -0.25),
-  ]);
-
   const update = (t: number) => {
     lamp.update(t);
     scribe.setSitWrite(t, 0.4);
@@ -1016,9 +1012,14 @@ export function createSeatedScribeScene(): SceneController {
     blankMask.scale.y = Math.max(0.02, 1 - progress * 0.75);
     blankMask.position.z = 0.04 + progress * 0.34;
 
-    const u = THREE.MathUtils.clamp(t / 3.8, 0, 1);
-    camera.position.copy(camPosCurve.getPointAt(u));
-    camera.lookAt(camLookCurve.getPointAt(u));
+    const u = THREE.MathUtils.smoothstep(t, 0, 3.8);
+    // Straight high 3/4 -> fast smooth zoom-in toward seated scribe's pen & scroll (zero lateral spinning!)
+    camera.position.set(
+      THREE.MathUtils.lerp(2.05, 1.05, u),
+      THREE.MathUtils.lerp(2.75, 1.56, u),
+      THREE.MathUtils.lerp(3.15, 1.55, u)
+    );
+    camera.lookAt(0.0, 0.96, -0.35);
   };
 
   return { scene, camera, update };
@@ -1139,19 +1140,6 @@ export function createWorldMapFlyoverScene(): SceneController {
   const distPill = createMaharDistancePillSprite('1.400 KM', 'km');
   scene.add(distPill);
 
-  const camPosCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(5.5, 13.0, 12.8),   // over Baghdad / Mesopotamia
-    new THREE.Vector3(0.0, 13.8, 12.0),   // banking northwest over Harran
-    new THREE.Vector3(-5.2, 13.2, 12.6),  // gliding over Damaskus & Levant coast
-    new THREE.Vector3(-11.2, 11.4, 13.8), // diving toward Alexandria & Nile Delta!
-  ]);
-  const camLookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(2.8, 0.2, -1.2),
-    new THREE.Vector3(-0.8, 0.2, -2.0),
-    new THREE.Vector3(-5.5, 0.2, -0.6),
-    new THREE.Vector3(-11.5, 0.2, 1.4),
-  ]);
-
   const update = (t: number) => {
     const progress = THREE.MathUtils.clamp(t / 4.2, 0, 1);
 
@@ -1171,9 +1159,18 @@ export function createWorldMapFlyoverScene(): SceneController {
       core.scale.setScalar(0.9 + Math.sin(t * 4.5 + i) * 0.16);
     });
 
-    const u = THREE.MathUtils.clamp(t / 4.6, 0, 1);
-    camera.position.copy(camPosCurve.getPointAt(u));
-    camera.lookAt(camLookCurve.getPointAt(u));
+    const u = THREE.MathUtils.smoothstep(t, 0, 4.6);
+    // Clean high 3/4 linear tracking + zoom-in following golden route from Baghdad toward Alexandria
+    camera.position.set(
+      THREE.MathUtils.lerp(7.0, -10.5, u),
+      THREE.MathUtils.lerp(14.8, 10.2, u),
+      THREE.MathUtils.lerp(14.0, 11.4, u)
+    );
+    camera.lookAt(
+      THREE.MathUtils.lerp(3.2, -11.0, u),
+      0.2,
+      THREE.MathUtils.lerp(-1.2, 1.4, u)
+    );
   };
 
   return { scene, camera, update };
@@ -1403,43 +1400,37 @@ export function createCourtyardAndLedgerLongTake(): SceneController {
       cg.scale.set(1, Math.max(0.001, s), 1);
     });
 
-    // Explicit time-synchronized camera phases (avoids CatmullRom arc-length drift!)
+    // Explicit time-synchronized camera phases (high 3/4 -> fast smooth zoom-in, zero orbiting!)
     if (t < 5.6) {
-      // 0..5.6s: dynamic orbiting push-in locked cleanly on BOTH Room A actors + '?'
       const pA = THREE.MathUtils.smoothstep(t, 0.0, 5.6);
       camera.position.set(
-        THREE.MathUtils.lerp(-5.8, -3.5, pA),
-        THREE.MathUtils.lerp(2.45, 2.08, pA),
-        THREE.MathUtils.lerp(4.45, 3.75, pA)
+        -4.5,
+        THREE.MathUtils.lerp(3.05, 1.88, pA),
+        THREE.MathUtils.lerp(5.45, 3.25, pA)
       );
-      camera.lookAt(-4.5, THREE.MathUtils.lerp(1.32, 1.22, pA), 0.0);
-    } else if (t < 8.2) {
-      // 5.6..8.2s: fluid continuous dolly glide past crimson columns from Room A into Room B!
-      const pPan = THREE.MathUtils.smoothstep(t, 5.6, 8.2);
+      camera.lookAt(-4.5, THREE.MathUtils.lerp(1.36, 1.24, pA), 0.0);
+    } else if (t < 7.8) {
+      // Smooth straight horizontal dolly glide past crimson columns from Room A into Room B
+      const pPan = THREE.MathUtils.smoothstep(t, 5.6, 7.8);
       camera.position.set(
-        THREE.MathUtils.lerp(-3.5, 2.8, pPan),
-        THREE.MathUtils.lerp(2.08, 2.05, pPan),
-        THREE.MathUtils.lerp(3.75, 3.55, pPan)
+        THREE.MathUtils.lerp(-4.5, 4.0, pPan),
+        THREE.MathUtils.lerp(1.88, 3.15, pPan),
+        THREE.MathUtils.lerp(3.25, 6.40, pPan)
       );
       camera.lookAt(
         THREE.MathUtils.lerp(-4.5, 4.0, pPan),
-        THREE.MathUtils.lerp(1.22, 1.28, pPan),
-        THREE.MathUtils.lerp(0.0, -0.2, pPan)
+        THREE.MathUtils.lerp(1.24, 1.48, pPan),
+        0.0
       );
     } else {
-      // 8.2..16.4s: continuous sweep tracking Card 01 -> Card 02 -> Card 03 -> rising pull-back
-      const pB = THREE.MathUtils.smoothstep(t, 8.2, 16.4);
-      const orbit = Math.sin((t - 8.2) * 0.55) * 0.75;
+      // High 3/4 establishing -> smooth continuous zoom-in across Room B & 3 cards (zero oscillation!)
+      const pB = THREE.MathUtils.smoothstep(t, 7.8, 16.4);
       camera.position.set(
-        2.8 + pB * 2.1 + orbit,
-        THREE.MathUtils.lerp(2.05, 2.48, pB),
-        THREE.MathUtils.lerp(3.55, 5.35, pB)
+        4.0,
+        THREE.MathUtils.lerp(3.15, 2.12, pB),
+        THREE.MathUtils.lerp(6.40, 4.35, pB)
       );
-      camera.lookAt(
-        THREE.MathUtils.lerp(3.5, 4.1, pB),
-        THREE.MathUtils.lerp(1.35, 1.56, pB),
-        THREE.MathUtils.lerp(-0.1, 0.05, pB)
-      );
+      camera.lookAt(4.0, THREE.MathUtils.lerp(1.48, 1.44, pB), 0.0);
     }
   };
 
@@ -1767,24 +1758,6 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   greeter.root.rotation.y = 1.25;
   scene.add(greeter.root);
 
-  // 21-Second Continuous Helicopter-to-Courtyard Spline (Ref Image 1 -> Courtyard, ALWAYS moving!)
-  const camPosCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-18, 12.5, 52),  // 0s: sweeping low over 28 sailing boats on sunset Tigris River
-    new THREE.Vector3(6.0, 14.5, 38),  // 5s: climbing smoothly to show 650-building walled metropolis
-    new THREE.Vector3(0.0, 7.6, 17),   // 8.5s: banking over waterfront wall & grand arched gate
-    new THREE.Vector3(1.5, 3.8, 2.5),  // 13s: gliding down grand avenue past hovering codex & armillary
-    new THREE.Vector3(-2.6, 2.4, 4.8), // 16.5s: orbiting briskly at courtyard level among 8 scholars
-    new THREE.Vector3(2.8, 4.4, 7.6),  // 21s: rising sweeping crane finale
-  ]);
-  const camLookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 3.2, 2.0),
-    new THREE.Vector3(0, 3.5, -10.0),
-    new THREE.Vector3(0, 3.2, -8.0),
-    new THREE.Vector3(0, 2.2, -4.5),
-    new THREE.Vector3(-0.4, 1.45, -1.0),
-    new THREE.Vector3(0, 2.2, -3.2),
-  ]);
-
   const update = (t: number) => {
     river.update(t);
     for (const f of fleet) {
@@ -1816,9 +1789,44 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     walker1.root.rotation.y = Math.PI * 0.45;
     walker2.setTalk(t, 0.9);
 
-    const u = THREE.MathUtils.clamp(t / 21.0, 0, 1);
-    camera.position.copy(camPosCurve.getPointAt(u));
-    camera.lookAt(camLookCurve.getPointAt(u));
+    // v4 Disciplined Baghdad Camera: single high 3/4 arc-into-zoom -> gate fly-in -> clean crane-back courtyard reveal
+    if (t < 8.5) {
+      const p1 = THREE.MathUtils.smoothstep(t, 0.0, 8.5);
+      camera.position.set(
+        THREE.MathUtils.lerp(-10.0, 0.0, p1),
+        THREE.MathUtils.lerp(19.5, 11.2, p1),
+        THREE.MathUtils.lerp(54.0, 26.0, p1)
+      );
+      camera.lookAt(
+        0.0,
+        THREE.MathUtils.lerp(3.2, 3.0, p1),
+        THREE.MathUtils.lerp(-6.0, -6.5, p1)
+      );
+    } else if (t < 14.5) {
+      const p2 = THREE.MathUtils.smoothstep(t, 8.5, 14.5);
+      camera.position.set(
+        0.0,
+        THREE.MathUtils.lerp(11.2, 3.4, p2),
+        THREE.MathUtils.lerp(26.0, 2.2, p2)
+      );
+      camera.lookAt(
+        0.0,
+        THREE.MathUtils.lerp(3.0, 2.3, p2),
+        THREE.MathUtils.lerp(-6.5, -5.8, p2)
+      );
+    } else {
+      const p3 = THREE.MathUtils.smoothstep(t, 14.5, 21.0);
+      camera.position.set(
+        THREE.MathUtils.lerp(0.0, 0.6, p3),
+        THREE.MathUtils.lerp(3.4, 4.4, p3),
+        THREE.MathUtils.lerp(2.2, 8.2, p3)
+      );
+      camera.lookAt(
+        0.0,
+        THREE.MathUtils.lerp(2.3, 1.8, p3),
+        THREE.MathUtils.lerp(-5.8, -1.8, p3)
+      );
+    }
   };
 
   return { scene, camera, update };
