@@ -792,3 +792,239 @@ export function createMaharDistancePillSprite(
   sp.scale.set(3.8, 0.95, 1);
   return sp;
 }
+
+/**
+ * Sunlit Mesopotamian desert sky dome so the Round City's blue moat/Tigris,
+ * golden gate domes, lush date palms, and turquoise central dome pop vividly.
+ */
+export function createDesertDaySkyTexture(): THREE.CanvasTexture {
+  const key = 'desertDaySky';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(1024, 512);
+  const rand = mulberry32(101);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.0, '#8AB8DC');
+  grad.addColorStop(0.28, '#C9DEEC');
+  grad.addColorStop(0.45, '#F2E9D5');
+  grad.addColorStop(0.54, '#E6D2B0');
+  grad.addColorStop(0.75, '#D4BA92');
+  grad.addColorStop(1.0, '#CCB38A');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Subtle wispy cream cloud streaks in upper sky
+  for (let i = 0; i < 55; i++) {
+    const cx = rand() * 1024;
+    const cy = 65 + rand() * 155;
+    const rx = 70 + rand() * 180;
+    const ry = 6 + rand() * 16;
+    const cGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+    const a = 0.08 + rand() * 0.14;
+    cGrad.addColorStop(0, `rgba(255, 250, 240, ${a})`);
+    cGrad.addColorStop(1, 'rgba(255, 250, 240, 0)');
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    ctx.fillStyle = cGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Warm sandy-ochre Mesopotamian alluvial plain with irrigated field patches.
+ */
+export function createMesopotamiaGroundTexture(): THREE.CanvasTexture {
+  const key = 'mesopotamiaGround';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(1024, 1024);
+  const rand = mulberry32(202);
+
+  ctx.fillStyle = '#D7BF96';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Organic wind-swept dust gradients
+  for (let i = 0; i < 120; i++) {
+    const cx = rand() * 1024;
+    const cy = rand() * 1024;
+    const r = 60 + rand() * 170;
+    const g = ctx.createRadialGradient(cx, cy, 5, cx, cy, r);
+    const tone = rand() > 0.5 ? '230, 209, 170' : '188, 160, 118';
+    g.addColorStop(0, `rgba(${tone}, ${0.14 + rand() * 0.14})`);
+    g.addColorStop(1, `rgba(${tone}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Muted dark-olive & umber rectangular cultivated/irrigated field patches
+  const patchColors = ['#8E7853', '#7E6E4C', '#A58D64'];
+  for (let i = 0; i < 110; i++) {
+    const px = rand() * 980;
+    const py = rand() * 980;
+    const pw = 28 + rand() * 78;
+    const ph = 18 + rand() * 48;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate((rand() - 0.5) * 0.32);
+    ctx.globalAlpha = 0.25 + rand() * 0.35;
+    ctx.fillStyle = patchColors[i % patchColors.length];
+    ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  return finalizeTexture(key, canvas, 3, 3);
+}
+
+/**
+ * Circular lush oasis garden with central cream-stone plaza circle (r = 0.38)
+ * and 4 radial diagonal sandstone walkways at 45, 135, 225, 315 degrees.
+ */
+export function createOasisGardenTexture(): THREE.CanvasTexture {
+  const key = 'oasisGarden';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(1024, 1024);
+  const rand = mulberry32(303);
+
+  ctx.fillStyle = '#5C773F';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Dappled olive & palm-grove grass organic patches
+  const foliageCols = ['73, 97, 49', '117, 137, 80', '84, 110, 54', '142, 134, 88'];
+  for (let i = 0; i < 240; i++) {
+    const cx = rand() * 1024;
+    const cy = rand() * 1024;
+    const r = 24 + rand() * 75;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    const col = foliageCols[i % foliageCols.length];
+    g.addColorStop(0, `rgba(${col}, ${0.22 + rand() * 0.28})`);
+    g.addColorStop(1, `rgba(${col}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4 pale sandstone diagonal radial garden walkways (45, 135, 225, 315 deg)
+  ctx.save();
+  ctx.translate(512, 512);
+  ctx.strokeStyle = '#DECAA4';
+  ctx.lineWidth = 42;
+  for (const deg of [45, 135, 225, 315]) {
+    const a = (deg * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * 620, Math.sin(a) * 620);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#B89B6C';
+  ctx.lineWidth = 4;
+  for (const deg of [45, 135, 225, 315]) {
+    const a = (deg * Math.PI) / 180;
+    const nx = -Math.sin(a) * 21;
+    const ny = Math.cos(a) * 21;
+    ctx.beginPath();
+    ctx.moveTo(nx, ny);
+    ctx.lineTo(Math.cos(a) * 620 + nx, Math.sin(a) * 620 + ny);
+    ctx.moveTo(-nx, -ny);
+    ctx.lineTo(Math.cos(a) * 620 - nx, Math.sin(a) * 620 - ny);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Central cream-stone plaza circle (r = 0.38 of texture radius = 0.38 * 512 = 195px)
+  const plazaR = 512 * 0.38;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(512, 512, plazaR, 0, Math.PI * 2);
+  ctx.fillStyle = '#E2D2B2';
+  ctx.fill();
+  ctx.clip();
+
+  // Subtle limestone tile grid inside central circle
+  ctx.strokeStyle = 'rgba(148, 120, 82, 0.25)';
+  ctx.lineWidth = 2;
+  for (let p = 512 - plazaR; p <= 512 + plazaR; p += 26) {
+    ctx.beginPath();
+    ctx.moveTo(p, 512 - plazaR);
+    ctx.lineTo(p, 512 + plazaR);
+    ctx.moveTo(512 - plazaR, p);
+    ctx.lineTo(512 + plazaR, p);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = '#B69A6E';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(512, 512, plazaR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Calibrated world-meter sandstone ashlar masonry for ExtrudeGeometry curved walls.
+ */
+export function createExtrudeSandstoneTexture(): THREE.CanvasTexture {
+  const key = 'extrudeSandstone';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 512);
+  const rand = mulberry32(404);
+
+  ctx.fillStyle = '#D6B784';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 8;
+  const cols = 4;
+  const rh = 512 / rows;
+  const cw = 512 / cols;
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const bx = c * cw + offset;
+      const by = r * rh;
+      const shift = Math.round((rand() - 0.5) * 18);
+      ctx.fillStyle = `rgb(${214 + shift}, ${183 + Math.round(shift * 0.85)}, ${132 + Math.round(shift * 0.65)})`;
+      ctx.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(155, 126, 84, 0.55)';
+  ctx.lineWidth = 3;
+  for (let r = 0; r <= rows; r++) {
+    const y = r * rh;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+    if (r < rows) {
+      const offset = (r % 2) * (cw * 0.5);
+      for (let c = 0; c <= cols; c++) {
+        const x = (c * cw + offset) % 512;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + rh);
+        ctx.stroke();
+      }
+    }
+  }
+
+  return finalizeTexture(key, canvas, 0.16, 0.22);
+}

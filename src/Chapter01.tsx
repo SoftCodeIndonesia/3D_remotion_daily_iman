@@ -110,7 +110,7 @@ const CH01_HUD_CUES: HudCue[] = [
     id: 'baghdad-pill',
     startFrame: 1200,
     endFrame: 1305,
-    locationPill: { text: 'BAGHDAD · BAIT AL-HIKMAH', leftPct: 50, topPct: 30 },
+    locationPill: { text: 'BAGHDAD · BAIT AL-HIKMAH', leftPct: 50, topPct: 15 },
   },
   {
     id: 'kota-ilmu',

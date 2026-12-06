@@ -32,20 +32,20 @@ jobs:
       - name: Render all preview stills
         run: |
           mkdir -p out
-          for f in 75 240 375 480 615 795 1110 1260 1710; do
+          for f in 1185 1335 1515 1710; do
             echo "=== Rendering still frame ${f} ==="
-            npx remotion still .remotion-bundle Chapter01 "out/preview-v4-${f}.jpg" \
+            npx remotion still .remotion-bundle Chapter01 "out/preview-v5-${f}.jpg" \
               --frame="$f" \
               --gl=swangle \
               --image-format=jpeg \
               --jpeg-quality=90 \
               --timeout=120000
           done
-          ls -lh out/preview-v4-*.jpg
+          ls -lh out/preview-v5-*.jpg
 
-      - name: Upload preview-stills-v4 artifact
+      - name: Upload preview-stills-v5 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: preview-stills-v4
-          path: out/preview-v4-*.jpg
+          name: preview-stills-v5
+          path: out/preview-v5-*.jpg
           retention-days: 7

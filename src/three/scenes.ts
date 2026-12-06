@@ -12,8 +12,12 @@ import {
 import {
   createCarpetTexture,
   createCourtyardTileTexture,
+  createDesertDaySkyTexture,
+  createExtrudeSandstoneTexture,
   createLatticeWindowTexture,
   createMaharDistancePillSprite,
+  createMesopotamiaGroundTexture,
+  createOasisGardenTexture,
   createPhoneScreenTexture,
   createRoadmapCardTexture,
   createScrollTextTexture,
@@ -1438,345 +1442,797 @@ export function createCourtyardAndLedgerLongTake(): SceneController {
 }
 
 // ============================================================================
-// SCENE 6 (39.0s - 60.0s): SPRAWLING 650-BUILDING BAGHDAD METROPOLIS (REF 1)
+// SCENE 6 (39.0s - 60.0s): ROUND CITY OF BAGHDAD (MADINAT AL-SALAM) REPLICA
 // ============================================================================
+function createPointedAbbasidDomeGeometry(
+  baseRadius: number,
+  height: number,
+  segments = 24
+): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(baseRadius * 0.94, 0),
+    new THREE.Vector2(baseRadius * 1.01, height * 0.22),
+    new THREE.Vector2(baseRadius * 0.96, height * 0.48),
+    new THREE.Vector2(baseRadius * 0.72, height * 0.74),
+    new THREE.Vector2(baseRadius * 0.34, height * 0.91),
+    new THREE.Vector2(0.001, height),
+  ];
+  return new THREE.LatheGeometry(pts, segments);
+}
+
+function createCurvedWallArc(
+  rInner: number,
+  rOuter: number,
+  height: number,
+  startTheta: number,
+  endTheta: number,
+  mat: THREE.Material,
+  steps = 36
+): THREE.Mesh {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= steps; i++) {
+    const a = startTheta + (endTheta - startTheta) * (i / steps);
+    const x = rOuter * Math.cos(a);
+    const y = -rOuter * Math.sin(a);
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  for (let i = steps; i >= 0; i--) {
+    const a = startTheta + (endTheta - startTheta) * (i / steps);
+    shape.lineTo(rInner * Math.cos(a), -rInner * Math.sin(a));
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  geo.rotateX(-Math.PI / 2);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  addEdgeLines(mesh, 26, 0x3a2a1a);
+  return mesh;
+}
+
+function createPalmRosetteGeometry(): THREE.BufferGeometry {
+  const frondCount = 7;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let f = 0; f < frondCount; f++) {
+    const angle = (f / frondCount) * Math.PI * 2;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const rx = -sinA;
+    const rz = cosA;
+
+    const baseIdx = positions.length / 3;
+    const droopy = f % 2 === 0 ? -0.18 : -0.32;
+    const len = 1.02 + (f % 3) * 0.06;
+    const hw = 0.25;
+
+    // 4 vertices forming an arched diamond palm frond radiating from origin
+    const pts: [number, number, number, number, number][] = [
+      [0, 0.04, 0, 0.5, 0],
+      [cosA * len * 0.45 - rx * hw, 0.26, sinA * len * 0.45 - rz * hw, 0, 0.5],
+      [cosA * len, droopy, sinA * len, 0.5, 1],
+      [cosA * len * 0.45 + rx * hw, 0.26, sinA * len * 0.45 + rz * hw, 1, 0.5],
+    ];
+
+    for (const [px, py, pz, pu, pv] of pts) {
+      positions.push(px, py, pz);
+      uvs.push(pu, pv);
+    }
+
+    // Dual-face arched ridge triangles (front & underside)
+    indices.push(baseIdx, baseIdx + 1, baseIdx + 2);
+    indices.push(baseIdx, baseIdx + 2, baseIdx + 3);
+    indices.push(baseIdx, baseIdx + 2, baseIdx + 1);
+    indices.push(baseIdx, baseIdx + 3, baseIdx + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createBaghdadCityFlythroughScene(): SceneController {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xe3a876, 0.0038);
-  addSkyDome(scene, 'sunset');
+  scene.fog = new THREE.FogExp2(0xe6d4b5, 0.0019);
 
-  const camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 460);
+  // Sunlit Mesopotamian desert sky dome
+  const skyMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(440, 40, 24),
+    new THREE.MeshBasicMaterial({
+      map: createDesertDaySkyTexture(),
+      side: THREE.BackSide,
+      depthWrite: false,
+    })
+  );
+  scene.add(skyMesh);
 
-  const hemi = new THREE.HemisphereLight(0xffdfb5, 0x5c4433, 1.25);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.2, 700);
+
+  const hemi = new THREE.HemisphereLight(0xfff8ea, 0x8f7454, 1.2);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffbe75, 1.52);
-  sun.position.set(-28, 28, -32);
+  const sun = new THREE.DirectionalLight(0xfff1d0, 1.55);
+  sun.position.set(58, 70, 44);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -45;
-  sun.shadow.camera.right = 45;
-  sun.shadow.camera.top = 45;
-  sun.shadow.camera.bottom = -45;
+  sun.shadow.camera.left = -85;
+  sun.shadow.camera.right = 85;
+  sun.shadow.camera.top = 85;
+  sun.shadow.camera.bottom = -85;
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 230;
+  sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  // 1. Wide Shimmering Tigris River Foreground (Ref Image 1 sunset water!)
+  // 1. Mesopotamian Alluvial Plain & Irrigated Field Patches
+  const plain = new THREE.Mesh(
+    new THREE.PlaneGeometry(540, 540),
+    new THREE.MeshStandardMaterial({
+      map: createMesopotamiaGroundTexture(),
+      roughness: 0.94,
+    })
+  );
+  plain.rotation.x = -Math.PI / 2;
+  plain.position.y = 0;
+  plain.receiveShadow = true;
+  scene.add(plain);
+
+  // Distant desert ridges & plateaus behind the Tigris River
+  const ridgeConfigs = [
+    { z: -158, amp: 14, color: 0xdac29b, seedOff: 0.0 },
+    { z: -215, amp: 24, color: 0xcfb58d, seedOff: 1.7 },
+  ];
+  for (const rc of ridgeConfigs) {
+    const ridgeGeo = new THREE.PlaneGeometry(520, 110, 48, 12);
+    ridgeGeo.rotateX(-Math.PI / 2);
+    const pos = ridgeGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vz = pos.getZ(i);
+      const env = Math.max(0, 1 - Math.abs(vz) / 55);
+      const h =
+        (Math.sin(vx * 0.018 + rc.seedOff) * 0.5 +
+          Math.cos(vx * 0.037 - rc.seedOff) * 0.35 +
+          1.15) *
+        rc.amp *
+        0.5 *
+        env;
+      pos.setY(i, h);
+    }
+    ridgeGeo.computeVertexNormals();
+    const ridge = new THREE.Mesh(
+      ridgeGeo,
+      new THREE.MeshStandardMaterial({ color: rc.color, roughness: 0.96 })
+    );
+    ridge.position.set(0, -0.4, rc.z);
+    scene.add(ridge);
+  }
+
+  // 2. Sweeping Tigris River + Animated Water Normal + Outer Circular Moat
   const waterNormal = createWaterNormalTexture();
-  const river = createOceanWater(0x4b5f82, waterNormal);
-  river.mesh.position.set(0, -0.05, 0);
-  scene.add(river.mesh);
+  const riverMat = new THREE.MeshStandardMaterial({
+    color: 0x2974a8,
+    emissive: 0x0b2a42,
+    emissiveIntensity: 0.2,
+    normalMap: waterNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.24,
+    metalness: 0.26,
+  });
+  const moatMat = new THREE.MeshStandardMaterial({
+    color: 0x1b5c8c,
+    emissive: 0x092236,
+    emissiveIntensity: 0.22,
+    normalMap: waterNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.22,
+    metalness: 0.28,
+  });
 
-  // 2. Massive City Ground Platform behind the riverfront wall (z = 14..-96)
-  const cityGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 120),
-    new THREE.MeshStandardMaterial({ map: createCourtyardTileTexture(32, 16), roughness: 0.86 })
-  );
-  cityGround.rotation.x = -Math.PI / 2;
-  cityGround.position.set(0, 0.08, -46);
-  cityGround.receiveShadow = true;
-  scene.add(cityGround);
+  const tigrisCenterZ = (x: number) => -98 + 0.055 * x + Math.sin(x * 0.015) * 4;
+  const riverShape = new THREE.Shape();
+  const riverHalfW = 9.2;
+  const rSteps = 48;
+  for (let i = 0; i <= rSteps; i++) {
+    const rx = -260 + (520 * i) / rSteps;
+    const rz = tigrisCenterZ(rx) + riverHalfW;
+    if (i === 0) riverShape.moveTo(rx, -rz);
+    else riverShape.lineTo(rx, -rz);
+  }
+  for (let i = rSteps; i >= 0; i--) {
+    const rx = -260 + (520 * i) / rSteps;
+    const rz = tigrisCenterZ(rx) - riverHalfW;
+    riverShape.lineTo(rx, -rz);
+  }
+  riverShape.closePath();
+  const riverGeo = new THREE.ShapeGeometry(riverShape);
+  riverGeo.rotateX(-Math.PI / 2);
+  const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+  riverMesh.position.y = 0.1;
+  scene.add(riverMesh);
 
-  // 3. Continuous 180-unit Fortified Waterfront Wall + 14 Watchtowers + Shoreline Boulders (Ref Image 1!)
-  const wallTex = createSandstoneBrickTexture(20, 2);
-  const towerTex = createSandstoneBrickTexture(4, 3);
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
+  // Outer Circular Moat (r = 63.8 .. 71.2) + Earthen Embankment Rims
+  const moatGeo = new THREE.RingGeometry(63.8, 71.2, 96);
+  moatGeo.rotateX(-Math.PI / 2);
+  const moatMesh = new THREE.Mesh(moatGeo, moatMat);
+  moatMesh.position.y = 0.09;
+  scene.add(moatMesh);
+
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: createExtrudeSandstoneTexture(),
+    roughness: 0.86,
+  });
+  const towerTex = createSandstoneBrickTexture(3, 3);
   const towerMat = new THREE.MeshStandardMaterial({ map: towerTex, roughness: 0.85 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.78, roughness: 0.25 });
-  const tealDomeMat = new THREE.MeshStandardMaterial({ color: 0x1b6d6b, roughness: 0.38, metalness: 0.25 });
+  const sandTrimMat = new THREE.MeshStandardMaterial({ color: 0xc9ab78, roughness: 0.88 });
+  const darkPortalMat = new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 0.92 });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xeab308,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
 
-  for (const side of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(86, 4.2, 1.8), wallMat);
-    wing.position.set(side * 46.5, 2.1, 14.0);
-    wing.castShadow = true;
-    wing.receiveShadow = true;
-    addInkOutline(wing, 1.005);
-    scene.add(wing);
-  }
-  const gateLintel = new THREE.Mesh(new THREE.BoxGeometry(7.0, 1.8, 2.0), towerMat);
-  gateLintel.position.set(0, 4.2, 14.0);
-  addInkOutline(gateLintel, 1.015);
-  scene.add(gateLintel);
-
-  const gateArchGold = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.22, 10, 28, Math.PI), goldMat);
-  gateArchGold.position.set(0, 1.8, 15.05);
-  scene.add(gateArchGold);
-
-  // 14 Watchtowers along the waterfront wall
-  for (let tx = -84; tx <= 84; tx += 14) {
-    if (Math.abs(tx) < 5) continue;
-    const tw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.8, 3.2), towerMat);
-    tw.position.set(tx, 2.9, 14.2);
-    tw.castShadow = true;
-    addInkOutline(tw, 1.015);
-    scene.add(tw);
+  for (const rimR of [63.4, 71.6]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(rimR, 0.42, 8, 96), sandTrimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.z = 0.42;
+    rim.position.y = 0.16;
+    scene.add(rim);
   }
 
-  // Shoreline rocks along z = 15.6 (leave central gate x in [-4.5, 4.5] clear!)
-  const rand = mulberry32(939);
-  const rockGeo = new THREE.SphereGeometry(0.9, 10, 8);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x9b8265, roughness: 0.92 });
-  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 70);
+  // Low outer earthen berm terrace inside the moat (r = 57.8 .. 63.8)
+  const bermGeo = new THREE.RingGeometry(57.8, 63.8, 96);
+  bermGeo.rotateX(-Math.PI / 2);
+  const berm = new THREE.Mesh(bermGeo, sandTrimMat);
+  berm.position.y = 0.46;
+  berm.receiveShadow = true;
+  scene.add(berm);
+
+  // 3. Diagonal Four Cardinal Gate Angles (45°, 135°, 225°, 315°)
+  const GATE_ANGLES = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+
+  // Northeast River Causeway & Bridge (from Back-Right Gate 315° across the Tigris!)
+  const neTheta = GATE_ANGLES[3];
+  const causeway = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.22, 108),
+    new THREE.MeshStandardMaterial({ map: createCourtyardTileTexture(1, 24), roughness: 0.86 })
+  );
+  causeway.position.set(125 * Math.cos(neTheta), 0.14, 125 * Math.sin(neTheta));
+  causeway.rotation.y = Math.PI / 2 - neTheta;
+  causeway.receiveShadow = true;
+  scene.add(causeway);
+
+  const riverBridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.75, 25), towerMat);
+  riverBridgeSpan.position.set(126 * Math.cos(neTheta), 0.46, 126 * Math.sin(neTheta));
+  riverBridgeSpan.rotation.y = Math.PI / 2 - neTheta;
+  riverBridgeSpan.castShadow = true;
+  addInkOutline(riverBridgeSpan, 1.015);
+  scene.add(riverBridgeSpan);
+
+  // 4. Main Outer Fortified Ring Wall (r = 56.0 .. 58.2, h = 5.0) + 56 Buttresses
+  const outerGap = 0.055;
+  for (let i = 0; i < 4; i++) {
+    const startA = GATE_ANGLES[i] + outerGap;
+    const endA = (i < 3 ? GATE_ANGLES[i + 1] : GATE_ANGLES[0] + Math.PI * 2) - outerGap;
+    scene.add(createCurvedWallArc(56.0, 58.2, 5.0, startA, endA, wallMat, 36));
+    const parapet = createCurvedWallArc(57.8, 58.35, 0.55, startA, endA, sandTrimMat, 36);
+    parapet.position.y = 5.0;
+    scene.add(parapet);
+  }
+
+  // 56 Tapered Sandstone Buttress Bastions around Outer Wall
+  const buttressGeo = new THREE.CylinderGeometry(0.88, 1.25, 4.9, 10);
+  const buttressInst = new THREE.InstancedMesh(buttressGeo, towerMat, 64);
+  buttressInst.castShadow = true;
+  buttressInst.receiveShadow = true;
   const dummy = new THREE.Object3D();
-  let rIdx = 0;
-  for (let i = 0; i < 70; i++) {
-    const rx = -85 + i * 2.45 + (rand() - 0.5) * 1.1;
-    if (Math.abs(rx) < 4.4) continue;
-    dummy.position.set(rx, 0.2, 15.6 + (rand() - 0.5) * 0.9);
-    dummy.scale.set(1.2 + rand() * 0.8, 0.5 + rand() * 0.4, 0.9 + rand() * 0.5);
-    dummy.rotation.y = rand() * Math.PI;
+  let bIdx = 0;
+  for (let i = 0; i < 64 && bIdx < 64; i++) {
+    const theta = (i / 64) * Math.PI * 2;
+    const nearGate = GATE_ANGLES.some(
+      (ga) => Math.abs(Math.atan2(Math.sin(theta - ga), Math.cos(theta - ga))) < 0.09
+    );
+    if (nearGate) continue;
+    dummy.position.set(58.7 * Math.cos(theta), 2.45, 58.7 * Math.sin(theta));
+    dummy.rotation.set(0, Math.PI / 2 - theta, 0);
+    dummy.scale.set(1.0, 1.0, 1.35);
     dummy.updateMatrix();
-    rocks.setMatrixAt(rIdx++, dummy.matrix);
+    buttressInst.setMatrixAt(bIdx++, dummy.matrix);
   }
-  rocks.count = rIdx;
-  scene.add(rocks);
+  buttressInst.count = bIdx;
+  scene.add(buttressInst);
 
-  // 4. 650+ Instanced City Houses + Terracotta/Domed Roofs stretching to the horizon (Ref Image 1!)
-  const maxHouses = 650;
-  const houseGeo = new THREE.BoxGeometry(3.2, 1.0, 3.0);
-  const houseInst = new THREE.InstancedMesh(
-    houseGeo,
-    new THREE.MeshStandardMaterial({ color: 0xe6cb9e, roughness: 0.86 }),
-    maxHouses
-  );
-  const roofGeo = new THREE.ConeGeometry(2.45, 1.35, 4);
-  roofGeo.rotateY(Math.PI / 4);
-  const roofInst = new THREE.InstancedMesh(
-    roofGeo,
-    new THREE.MeshStandardMaterial({ color: 0xc24c32, roughness: 0.78 }),
-    maxHouses
-  );
+  // 5. Four Monumental Golden-Domed Gatehouses + Moat Causeway Bridges
+  const gateDomeGeo = createPointedAbbasidDomeGeometry(1.65, 2.65, 22);
+  const aveMat = new THREE.MeshStandardMaterial({
+    map: createCourtyardTileTexture(1, 8),
+    roughness: 0.85,
+  });
+
+  for (const theta of GATE_ANGLES) {
+    const rotY = Math.PI / 2 - theta;
+
+    // Outer Golden-Domed Gatehouse
+    const gateGroup = new THREE.Group();
+    gateGroup.position.set(57.2 * Math.cos(theta), 0, 57.2 * Math.sin(theta));
+    gateGroup.rotation.y = rotY;
+
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(5.0, 7.0, 5.0), towerMat);
+    tower.position.y = 3.5;
+    tower.castShadow = true;
+    tower.receiveShadow = true;
+    addInkOutline(tower, 1.018);
+    gateGroup.add(tower);
+
+    const archRecess = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.3, 5.2), darkPortalMat);
+    archRecess.position.y = 1.65;
+    gateGroup.add(archRecess);
+
+    const parapetTrim = new THREE.Mesh(new THREE.BoxGeometry(5.35, 0.5, 5.35), sandTrimMat);
+    parapetTrim.position.y = 7.05;
+    gateGroup.add(parapetTrim);
+
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.65, 1.1, 8), towerMat);
+    drum.position.y = 7.65;
+    addInkOutline(drum, 1.022);
+    gateGroup.add(drum);
+
+    const dome = new THREE.Mesh(gateDomeGeo, goldMat);
+    dome.position.y = 8.15;
+    dome.castShadow = true;
+    addInkOutline(dome, 1.025);
+    gateGroup.add(dome);
+
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 1.45, 8), goldMat);
+    spire.position.y = 11.45;
+    gateGroup.add(spire);
+    scene.add(gateGroup);
+
+    // Moat Bridge spanning r = 60.5 .. 73.1
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.55, 12.6), towerMat);
+    bridge.position.set(66.8 * Math.cos(theta), 0.34, 66.8 * Math.sin(theta));
+    bridge.rotation.y = rotY;
+    bridge.castShadow = true;
+    bridge.receiveShadow = true;
+    addInkOutline(bridge, 1.02);
+    scene.add(bridge);
+
+    // Radial Paved Avenue (r = 28.0 .. 57.6)
+    const avenue = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.14, 29.6), aveMat);
+    avenue.position.set(42.8 * Math.cos(theta), 0.08, 42.8 * Math.sin(theta));
+    avenue.rotation.y = rotY;
+    avenue.receiveShadow = true;
+    scene.add(avenue);
+
+    // Inner Sanctuary Pavilion Gatehouse (r = 28.6)
+    const innerGate = new THREE.Group();
+    innerGate.position.set(28.6 * Math.cos(theta), 0, 28.6 * Math.sin(theta));
+    innerGate.rotation.y = rotY;
+    const igBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.4, 3.4), towerMat);
+    igBody.position.y = 2.2;
+    igBody.castShadow = true;
+    igBody.receiveShadow = true;
+    addInkOutline(igBody, 1.022);
+    const igPortal = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.5, 3.6), darkPortalMat);
+    igPortal.position.y = 1.25;
+    const igCap = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.36, 3.65), sandTrimMat);
+    igCap.position.y = 4.45;
+    innerGate.add(igBody, igPortal, igCap);
+    scene.add(innerGate);
+  }
+
+  // 6. Middle Circular Wall (r = 45.2 .. 46.5, h = 3.6) & Inner Wall (r = 28.0 .. 29.2, h = 3.1)
+  for (let i = 0; i < 4; i++) {
+    const startMid = GATE_ANGLES[i] + 0.065;
+    const endMid = (i < 3 ? GATE_ANGLES[i + 1] : GATE_ANGLES[0] + Math.PI * 2) - 0.065;
+    scene.add(createCurvedWallArc(45.2, 46.5, 3.6, startMid, endMid, wallMat, 32));
+
+    const startIn = GATE_ANGLES[i] + 0.095;
+    const endIn = (i < 3 ? GATE_ANGLES[i + 1] : GATE_ANGLES[0] + Math.PI * 2) - 0.095;
+    scene.add(createCurvedWallArc(28.0, 29.2, 3.1, startIn, endIn, wallMat, 28));
+  }
+
+  // 7. ~750+ Concentric Flat-Roofed Courtyard House Volumes in Outer & Inner Urban Rings
+  const houseSideMat = new THREE.MeshStandardMaterial({ color: 0xd6b888, roughness: 0.88 });
+  const houseRoofMat = new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.84 });
+  const houseMats = [
+    houseSideMat,
+    houseSideMat,
+    houseRoofMat,
+    houseSideMat,
+    houseSideMat,
+    houseSideMat,
+  ];
+  const courtyardMat = new THREE.MeshStandardMaterial({ color: 0x3b2d21, roughness: 0.96 });
+
+  const rand = mulberry32(939);
+  const maxHouses = 620;
+  const maxCourtyards = 500;
+  const maxWings = 260;
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+
+  const houseInst = new THREE.InstancedMesh(unitBox, houseMats, maxHouses);
   houseInst.castShadow = true;
   houseInst.receiveShadow = true;
+  const courtyardInst = new THREE.InstancedMesh(unitBox, courtyardMat, maxCourtyards);
+  const upperWingInst = new THREE.InstancedMesh(unitBox, houseMats, maxWings);
+  upperWingInst.castShadow = true;
+
+  const tints = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xf8efe0),
+    new THREE.Color(0xefe0c6),
+    new THREE.Color(0xe6d3b3),
+  ];
+
+  const urbanRings = [
+    { r: 54.1, minSkip: 0.088, hBase: 2.1 },
+    { r: 51.3, minSkip: 0.09, hBase: 2.3 },
+    { r: 48.2, minSkip: 0.094, hBase: 2.0 },
+    { r: 42.0, minSkip: 0.104, hBase: 2.4 },
+    { r: 38.4, minSkip: 0.11, hBase: 2.2 },
+    { r: 34.8, minSkip: 0.118, hBase: 2.3 },
+    { r: 31.2, minSkip: 0.128, hBase: 2.0 },
+  ];
 
   let hIdx = 0;
-  for (let gz = 10; gz >= -82 && hIdx < maxHouses; gz -= 4.6) {
-    for (let gx = -84; gx <= 84 && hIdx < maxHouses; gx += 4.6) {
-      // Reserve central grand plaza & Bayt al-Hikmah corridor!
-      if (Math.abs(gx) < 11.5 && gz >= -18 && gz <= 13) continue;
-      if (Math.abs(gx) < 3.8 && gz > -18) continue;
+  let cIdx = 0;
+  let wIdx = 0;
+  const smallDomes: { x: number; y: number; z: number }[] = [];
 
-      const x = gx + (rand() - 0.5) * 1.1;
-      const z = gz + (rand() - 0.5) * 1.1;
-      const hScale = 2.0 + rand() * 2.4;
-      const wScale = 0.78 + rand() * 0.42;
+  for (const band of urbanRings) {
+    const circ = 2 * Math.PI * band.r;
+    const count = Math.floor(circ / 3.15);
+    for (let i = 0; i < count && hIdx < maxHouses; i++) {
+      const theta = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.008;
+      const nearAve = GATE_ANGLES.some(
+        (ga) => Math.abs(Math.atan2(Math.sin(theta - ga), Math.cos(theta - ga))) < band.minSkip
+      );
+      if (nearAve) continue;
 
-      dummy.position.set(x, hScale * 0.5 + 0.08, z);
-      dummy.scale.set(wScale, hScale, 0.78 + rand() * 0.42);
-      dummy.rotation.y = (rand() - 0.5) * 0.25;
+      const radJitter = band.r + (rand() - 0.5) * 0.45;
+      const hx = radJitter * Math.cos(theta);
+      const hz = radJitter * Math.sin(theta);
+      const w = 2.25 + rand() * 0.85;
+      const d = 2.1 + rand() * 0.65;
+      const h = band.hBase + (rand() - 0.35) * 0.95;
+
+      dummy.position.set(hx, h * 0.5, hz);
+      dummy.rotation.set(0, Math.PI / 2 - theta, 0);
+      dummy.scale.set(w, h, d);
       dummy.updateMatrix();
       houseInst.setMatrixAt(hIdx, dummy.matrix);
-
-      dummy.position.set(x, hScale + 0.72, z);
-      dummy.scale.set(wScale, 0.9 + rand() * 0.4, 0.78 + rand() * 0.42);
-      dummy.updateMatrix();
-      roofInst.setMatrixAt(hIdx, dummy.matrix);
-
+      houseInst.setColorAt(hIdx, tints[Math.floor(rand() * tints.length)]);
       hIdx++;
+
+      if (rand() > 0.2 && cIdx < maxCourtyards) {
+        dummy.position.set(hx, h + 0.04, hz);
+        dummy.rotation.set(0, Math.PI / 2 - theta, 0);
+        dummy.scale.set(w * 0.52, 0.12, d * 0.52);
+        dummy.updateMatrix();
+        courtyardInst.setMatrixAt(cIdx++, dummy.matrix);
+      }
+
+      if (rand() > 0.58 && wIdx < maxWings) {
+        const wingH = h + 0.65 + rand() * 0.45;
+        const offTan = (rand() > 0.5 ? 1 : -1) * w * 0.24;
+        const wx = hx - Math.sin(theta) * offTan;
+        const wz = hz + Math.cos(theta) * offTan;
+        dummy.position.set(wx, wingH * 0.5, wz);
+        dummy.rotation.set(0, Math.PI / 2 - theta, 0);
+        dummy.scale.set(w * 0.42, wingH, d * 0.48);
+        dummy.updateMatrix();
+        upperWingInst.setMatrixAt(wIdx, dummy.matrix);
+        upperWingInst.setColorAt(wIdx, tints[Math.floor(rand() * tints.length)]);
+        wIdx++;
+
+        if (rand() > 0.92 && smallDomes.length < 18) {
+          smallDomes.push({ x: wx, y: wingH, z: wz });
+        }
+      }
     }
   }
   houseInst.count = hIdx;
-  roofInst.count = hIdx;
-  scene.add(houseInst, roofInst);
+  if (houseInst.instanceColor) houseInst.instanceColor.needsUpdate = true;
+  courtyardInst.count = cIdx;
+  upperWingInst.count = wIdx;
+  if (upperWingInst.instanceColor) upperWingInst.instanceColor.needsUpdate = true;
+  scene.add(houseInst, courtyardInst, upperWingInst);
 
-  // Distant multi-arched aqueduct along background horizon (z = -56, Ref Image 1!)
-  for (let ax = -72; ax <= 72; ax += 6) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.5, 1.4), towerMat);
-    pier.position.set(ax, 2.75, -56);
-    scene.add(pier);
-  }
-  const aqueductDeck = new THREE.Mesh(new THREE.BoxGeometry(150, 1.4, 1.6), wallMat);
-  aqueductDeck.position.set(0, 5.8, -56);
-  scene.add(aqueductDeck);
-
-  // 28 Sleek Curved-Hull Wooden Sailing Boats gliding on the Tigris River (Ref Image 1!)
-  const boatShape = new THREE.Shape();
-  boatShape.moveTo(0, -2.6);
-  boatShape.quadraticCurveTo(0.9, -1.2, 0.82, 0.4);
-  boatShape.quadraticCurveTo(0.7, 1.9, 0, 2.7);
-  boatShape.quadraticCurveTo(-0.7, 1.9, -0.82, 0.4);
-  boatShape.quadraticCurveTo(-0.9, -1.2, 0, -2.6);
-  const sleekHullGeo = new THREE.ExtrudeGeometry(boatShape, {
-    depth: 0.72,
-    bevelEnabled: true,
-    bevelThickness: 0.08,
-    bevelSize: 0.06,
-    bevelSegments: 2,
-    curveSegments: 14,
+  // Sparse golden quarter-mosque mini-domes matching reference Round City silhouette
+  const miniDomeGeo = new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  const miniDomeInst = new THREE.InstancedMesh(miniDomeGeo, goldMat, smallDomes.length);
+  smallDomes.forEach((sd, idx) => {
+    dummy.position.set(sd.x, sd.y, sd.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    miniDomeInst.setMatrixAt(idx, dummy.matrix);
   });
-  sleekHullGeo.rotateX(Math.PI / 2);
+  scene.add(miniDomeInst);
 
-  const boatHullMat = new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.78 });
-  const sailMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85, side: THREE.DoubleSide });
-  const fleet: { group: THREE.Group; baseX: number; baseZ: number; speed: number; phase: number }[] = [];
-
-  for (let i = 0; i < 28; i++) {
-    const row = Math.floor(i / 7);
-    const col = i % 7;
-    let bx = -40 + col * 13.0 + (row % 2) * 5.6 + (rand() - 0.5) * 3.0;
-    if (Math.abs(bx) < 5.5 && row === 0) bx += bx >= 0 ? 6.2 : -6.2;
-    const bz = 22 + row * 9.5 + (rand() - 0.5) * 2.8;
-
-    const bg = new THREE.Group();
-    const hull = new THREE.Mesh(sleekHullGeo, boatHullMat);
-    hull.position.y = 0.72;
-    addInkOutline(hull, 1.03);
-    bg.add(hull);
-
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 8), boatHullMat);
-    mast.position.y = 2.5;
-    bg.add(mast);
-
-    const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 8), boatHullMat);
-    yard.rotation.z = Math.PI / 2;
-    yard.position.y = 4.05;
-    bg.add(yard);
-
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.35), sailMat);
-    sail.position.set(0, 2.88, 0.1);
-    bg.add(sail);
-
-    bg.position.set(bx, 0, bz);
-    bg.rotation.y = (rand() - 0.5) * 0.24;
-    scene.add(bg);
-    fleet.push({ group: bg, baseX: bx, baseZ: bz, speed: 0.45 + rand() * 0.35, phase: rand() * 6 });
-  }
-
-  // 5. Monumental Central Bayt al-Hikmah Complex & Courtyard (x = 0, z = -12)
-  const hall = new THREE.Mesh(new THREE.BoxGeometry(13, 5.4, 7.6), towerMat);
-  hall.position.set(0, 2.78, -12.5);
-  hall.castShadow = true;
-  addInkOutline(hall, 1.01);
-  scene.add(hall);
-
-  const hallDrum = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 1.6, 24), towerMat);
-  hallDrum.position.set(0, 6.2, -12.5);
-  scene.add(hallDrum);
-
-  const hallDome = new THREE.Mesh(
-    new THREE.SphereGeometry(3.5, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56),
-    tealDomeMat
+  // 8. Central Lush Date-Palm Oasis Park (r = 0 .. 28.0)
+  const oasisGeo = new THREE.CircleGeometry(28.1, 72);
+  oasisGeo.rotateX(-Math.PI / 2);
+  const oasisFloor = new THREE.Mesh(
+    oasisGeo,
+    new THREE.MeshStandardMaterial({
+      map: createOasisGardenTexture(),
+      roughness: 0.9,
+    })
   );
-  hallDome.position.set(0, 6.9, -12.5);
-  hallDome.castShadow = true;
-  addInkOutline(hallDome, 1.018);
-  scene.add(hallDome);
+  oasisFloor.position.y = 0.08;
+  oasisFloor.receiveShadow = true;
+  scene.add(oasisFloor);
 
-  const hallFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.5, 10), goldMat);
-  hallFinial.position.set(0, 10.9, -12.5);
-  scene.add(hallFinial);
+  // ~260 Instanced Date Palms outside Central Palace Plaza (r = 12.2 .. 26.8)
+  const palmPositions: { x: number; z: number; h: number; leanX: number; leanZ: number }[] = [];
+  for (let i = 0; i < 420 && palmPositions.length < 260; i++) {
+    const r = 12.2 + Math.sqrt(rand()) * 14.5;
+    const theta = rand() * Math.PI * 2;
+    const px = r * Math.cos(theta);
+    const pz = r * Math.sin(theta);
 
+    // Keep all 4 diagonal garden walkways completely clear
+    const onWalkway = GATE_ANGLES.some(
+      (ga) => Math.abs(px * Math.sin(ga) - pz * Math.cos(ga)) < 2.5
+    );
+    if (onWalkway) continue;
+
+    palmPositions.push({
+      x: px,
+      z: pz,
+      h: 2.7 + rand() * 1.9,
+      leanX: (rand() - 0.5) * 0.14,
+      leanZ: (rand() - 0.5) * 0.14,
+    });
+  }
+
+  const trunkInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.11, 0.2, 1.0, 7),
+    new THREE.MeshStandardMaterial({ color: 0x724a2a, roughness: 0.9 }),
+    palmPositions.length
+  );
+  trunkInst.castShadow = true;
+
+  const crownInst = new THREE.InstancedMesh(
+    createPalmRosetteGeometry(),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, side: THREE.DoubleSide }),
+    palmPositions.length
+  );
+  crownInst.castShadow = true;
+
+  const palmGreens = [
+    new THREE.Color(0x3a6e34),
+    new THREE.Color(0x4c8240),
+    new THREE.Color(0x2f5a2b),
+    new THREE.Color(0x5e8d44),
+  ];
+
+  palmPositions.forEach((p, idx) => {
+    dummy.position.set(p.x, p.h * 0.5 + 0.08, p.z);
+    dummy.rotation.set(p.leanX, 0, p.leanZ);
+    dummy.scale.set(1, p.h, 1);
+    dummy.updateMatrix();
+    trunkInst.setMatrixAt(idx, dummy.matrix);
+
+    const topX = p.x + Math.sin(p.leanZ) * p.h * 0.45;
+    const topZ = p.z - Math.sin(p.leanX) * p.h * 0.45;
+    dummy.position.set(topX, p.h + 0.04, topZ);
+    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.scale.setScalar(1.35 + (p.h - 2.7) * 0.35);
+    dummy.updateMatrix();
+    crownInst.setMatrixAt(idx, dummy.matrix);
+    crownInst.setColorAt(idx, palmGreens[idx % palmGreens.length]);
+  });
+  if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
+  scene.add(trunkInst, crownInst);
+
+  // ~100 Low Rounded Olive Bushes tucked among palms
+  const shrubInst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.65, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x467335, roughness: 0.88 }),
+    100
+  );
+  shrubInst.castShadow = true;
+  let sIdx = 0;
+  for (let i = 0; i < 160 && sIdx < 100; i++) {
+    const r = 12.6 + rand() * 13.8;
+    const theta = rand() * Math.PI * 2;
+    const sx = r * Math.cos(theta);
+    const sz = r * Math.sin(theta);
+    const onWalkway = GATE_ANGLES.some(
+      (ga) => Math.abs(sx * Math.sin(ga) - sz * Math.cos(ga)) < 2.5
+    );
+    if (onWalkway) continue;
+    dummy.position.set(sx, 0.36, sz);
+    dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.set(0.9 + rand() * 0.65, 0.65 + rand() * 0.35, 0.9 + rand() * 0.65);
+    dummy.updateMatrix();
+    shrubInst.setMatrixAt(sIdx++, dummy.matrix);
+  }
+  shrubInst.count = sIdx;
+  scene.add(shrubInst);
+
+  // 9. Central Palace of the Golden Gate & Iconic Turquoise-Domed Bayt al-Hikmah
+  const plazaPlatform = new THREE.Mesh(
+    new THREE.BoxGeometry(14.5, 0.28, 14.5),
+    new THREE.MeshStandardMaterial({ map: createCourtyardTileTexture(5, 5), roughness: 0.85 })
+  );
+  plazaPlatform.position.set(0, 0.14, 0);
+  plazaPlatform.receiveShadow = true;
+  addEdgeLines(plazaPlatform, 30, 0x7a5c3a);
+  scene.add(plazaPlatform);
+
+  const palacePlasterMat = new THREE.MeshStandardMaterial({ color: 0xf6ebd8, roughness: 0.78 });
+  const palaceHall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.8, 6.4), palacePlasterMat);
+  palaceHall.position.set(0, 2.18, -3.0);
+  palaceHall.castShadow = true;
+  palaceHall.receiveShadow = true;
+  addInkOutline(palaceHall, 1.012);
+  scene.add(palaceHall);
+
+  const palaceCornice = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.34, 6.8), goldMat);
+  palaceCornice.position.set(0, 4.12, -3.0);
+  scene.add(palaceCornice);
+
+  // Front & Side Arched Colonnade Recesses on Central Palace
+  for (const ax of [-2.8, 0, 2.8]) {
+    const h = ax === 0 ? 2.55 : 2.15;
+    const w = ax === 0 ? 1.85 : 1.15;
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.28), darkPortalMat);
+    arch.position.set(ax, 0.28 + h * 0.5, 0.24);
+    scene.add(arch);
+  }
   for (const side of [-1, 1]) {
-    const min = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 9.5, 16), towerMat);
-    min.position.set(side * 8.5, 4.75, -11.5);
-    addInkOutline(min, 1.018);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 16), goldMat);
-    cap.position.set(side * 8.5, 10.4, -11.5);
-    scene.add(min, cap);
+    for (const sz of [-4.2, -1.8]) {
+      const sArch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.0, 1.15), darkPortalMat);
+      sArch.position.set(side * 4.84, 1.28, sz);
+      scene.add(sArch);
+    }
   }
 
-  // Palms lining central plaza
-  for (const [px, pz] of [
-    [-7.2, 6.5],
-    [7.2, 6.5],
-    [-7.2, -5.8],
-    [7.2, -5.8],
-  ]) {
-    const palm = createPalmTree(4.6, px < 0 ? -0.2 : 0.2);
-    palm.position.set(px, 0.08, pz);
-    scene.add(palm);
-  }
+  // Two Smaller Warm-Sandstone Auxiliary Wings Flanking the Palace (Reference Image detail)
+  const wingRight = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.75, 4.4), towerMat);
+  wingRight.position.set(6.2, 1.65, -2.6);
+  wingRight.castShadow = true;
+  wingRight.receiveShadow = true;
+  addInkOutline(wingRight, 1.018);
+  scene.add(wingRight);
 
-  // Hero hovering golden Greek medical codex + Rotating Brass Armillary Sphere
-  const heroCodex = createBookMesh(1.15, 0.24, 1.5, 0x8b261d, true);
-  heroCodex.position.set(0, 2.8, -6.2);
+  const wingLeftRear = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.35, 3.2), towerMat);
+  wingLeftRear.position.set(-5.9, 1.45, -4.4);
+  wingLeftRear.castShadow = true;
+  wingLeftRear.receiveShadow = true;
+  addInkOutline(wingLeftRear, 1.018);
+  scene.add(wingLeftRear);
+
+  // Tall Turquoise-Cyan Pointed Abbasid Dome + White Stone Drum + Gold Finial
+  const palaceDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 1.1, 24), palacePlasterMat);
+  palaceDrum.position.set(0, 4.78, -3.0);
+  addInkOutline(palaceDrum, 1.02);
+  scene.add(palaceDrum);
+
+  const turquoiseDomeMat = new THREE.MeshStandardMaterial({
+    color: 0x1ea3a8,
+    emissive: 0x0a3d42,
+    emissiveIntensity: 0.2,
+    roughness: 0.25,
+    metalness: 0.28,
+  });
+  const centralDome = new THREE.Mesh(
+    createPointedAbbasidDomeGeometry(2.35, 3.65, 28),
+    turquoiseDomeMat
+  );
+  centralDome.position.set(0, 5.28, -3.0);
+  centralDome.castShadow = true;
+  addInkOutline(centralDome, 1.022);
+  scene.add(centralDome);
+
+  const centralSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.6, 10), goldMat);
+  centralSpire.position.set(0, 9.55, -3.0);
+  scene.add(centralSpire);
+
+  // 10. Interactive Courtyard Scholars & Props on Raised Palace Plaza (y = 0.28)
+  const plazaY = 0.28;
+
+  const heroCodex = createBookMesh(1.05, 0.22, 1.38, 0x8b261d, true);
+  heroCodex.position.set(0, 2.9, 1.4);
   scene.add(heroCodex);
 
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 1.05, 20), towerMat);
-  pedestal.position.set(0, 0.6, -1.2);
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 1.05, 20), towerMat);
+  pedestal.position.set(0, plazaY + 0.525, 3.8);
   pedestal.castShadow = true;
   addInkOutline(pedestal, 1.03);
   scene.add(pedestal);
 
   const armillary = new THREE.Group();
-  armillary.position.set(0, 1.94, -1.2);
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 12, 32), goldMat);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.036, 12, 32), goldMat);
+  armillary.position.set(0, plazaY + 1.85, 3.8);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.04, 12, 32), goldMat);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.036, 12, 32), goldMat);
   ring2.rotation.y = Math.PI / 3;
-  const ring3 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.032, 12, 28), goldMat);
+  const ring3 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 12, 28), goldMat);
   ring3.rotation.x = Math.PI / 3;
-  armillary.add(ring1, ring2, ring3, new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), goldMat));
+  armillary.add(ring1, ring2, ring3, new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), goldMat));
   scene.add(armillary);
 
-  // 8 Interactive Scholars in the Courtyard (ZERO clipping!)
   const plazaTable = createTableWithLegs(
     2.1,
     0.78,
     1.15,
     new THREE.MeshStandardMaterial({ map: createWoodPlankTexture(), roughness: 0.8 })
   );
-  plazaTable.position.set(-3.4, 0.08, -0.8);
+  plazaTable.position.set(-3.4, plazaY, 3.8);
   scene.add(plazaTable);
 
   const tableBook = createBookMesh(0.48, 0.12, 0.36, 0x8b261d, true);
-  tableBook.position.set(-3.4, 0.92, -0.8);
+  tableBook.position.set(-3.4, plazaY + 0.84, 3.8);
   scene.add(tableBook);
 
+  // 8 Zero-Clipping Interactive Bean Scholars on Plaza (strict clearance >= 0.56m from props)
   const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
-  hunain.root.position.set(3.2, 0.08, 2.4);
+  hunain.root.position.set(3.4, plazaY, 5.2);
   scene.add(hunain.root);
 
   const scholarA = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'talking' });
-  scholarA.root.position.set(-4.88, 0.08, -0.8);
+  scholarA.root.position.set(-5.05, plazaY, 3.8);
   scholarA.root.rotation.y = Math.PI * 0.48;
   scene.add(scholarA.root);
 
   const scholarB = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
-  scholarB.root.position.set(-1.92, 0.08, -0.8);
+  scholarB.root.position.set(-1.75, plazaY, 3.8);
   scholarB.root.rotation.y = -Math.PI * 0.48;
   scene.add(scholarB.root);
 
   const astronomer = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
-  astronomer.root.position.set(1.55, 0.08, -1.6);
-  astronomer.root.rotation.y = -0.5;
+  astronomer.root.position.set(1.55, plazaY, 3.1);
+  astronomer.root.rotation.y = -0.55;
   scene.add(astronomer.root);
 
   const astrolabePeer = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
-  astrolabePeer.root.position.set(1.55, 0.08, -0.1);
-  astrolabePeer.root.rotation.y = -2.2;
+  astrolabePeer.root.position.set(1.55, plazaY, 4.6);
+  astrolabePeer.root.rotation.y = -2.25;
   scene.add(astrolabePeer.root);
 
   const walker1 = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'neutral' });
-  walker1.root.position.set(-3.2, 0.08, 4.8);
+  walker1.root.position.set(-3.6, plazaY, 5.9);
   scene.add(walker1.root);
 
   const walker2 = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'talking' });
-  walker2.root.position.set(2.8, 0.08, -4.6);
-  walker2.root.rotation.y = -0.4;
+  walker2.root.position.set(2.9, plazaY, 1.8);
+  walker2.root.rotation.y = -0.45;
   scene.add(walker2.root);
 
   const greeter = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'neutral' });
-  greeter.root.position.set(0.9, 0.08, 2.2);
-  greeter.root.rotation.y = 1.25;
+  greeter.root.position.set(0.95, plazaY, 5.6);
+  greeter.root.rotation.y = 1.2;
   scene.add(greeter.root);
 
   const update = (t: number) => {
-    river.update(t);
-    for (const f of fleet) {
-      f.group.position.z = f.baseZ - t * f.speed;
-      f.group.position.y = Math.sin(t * 2.2 + f.phase) * 0.06;
-    }
+    waterNormal.offset.set(t * 0.015, t * 0.01);
 
     heroCodex.rotation.y = t * 0.85;
     heroCodex.rotation.x = 0.25;
-    heroCodex.position.y = 2.8 + Math.sin(t * 2.4) * 0.14;
+    heroCodex.position.y = 2.9 + Math.sin(t * 2.4) * 0.14;
 
     ring1.rotation.y = t * 0.55;
     ring2.rotation.x = t * 0.75;
     ring3.rotation.z = t * 0.95;
 
-    // 8 Interactive Scholars
     hunain.setWalkLook(t, Math.sin(t * 2.0) * 0.22, 0, 5.4);
-    hunain.root.position.x = 3.2 - Math.min(1.1, t * 0.08);
-    hunain.root.rotation.y = -Math.PI * 0.46;
+    hunain.root.position.x = 3.4 - Math.min(1.1, t * 0.07);
+    hunain.root.rotation.y = -Math.PI * 0.48;
 
     greeter.setExplain(t, 0.3);
     scholarA.setPoint(t, 1, 0.2);
@@ -1785,46 +2241,46 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     astrolabePeer.setTalk(t, 1.8);
 
     walker1.setWalkLook(t, Math.sin(t * 1.8) * 0.25, 0, 4.8);
-    walker1.root.position.x = -3.2 + t * 0.12;
+    walker1.root.position.x = -3.6 + Math.min(2.2, t * 0.11);
     walker1.root.rotation.y = Math.PI * 0.45;
     walker2.setTalk(t, 0.9);
 
-    // v4 Disciplined Baghdad Camera: single high 3/4 arc-into-zoom -> gate fly-in -> clean crane-back courtyard reveal
+    // Disciplined Camera Choreography (t = 0 .. 21s, zero spinning, never static)
     if (t < 8.5) {
       const p1 = THREE.MathUtils.smoothstep(t, 0.0, 8.5);
       camera.position.set(
-        THREE.MathUtils.lerp(-10.0, 0.0, p1),
-        THREE.MathUtils.lerp(19.5, 11.2, p1),
-        THREE.MathUtils.lerp(54.0, 26.0, p1)
+        0.0,
+        THREE.MathUtils.lerp(54.0, 25.0, p1),
+        THREE.MathUtils.lerp(106.0, 50.0, p1)
       );
       camera.lookAt(
         0.0,
-        THREE.MathUtils.lerp(3.2, 3.0, p1),
-        THREE.MathUtils.lerp(-6.0, -6.5, p1)
+        THREE.MathUtils.lerp(1.5, 2.0, p1),
+        THREE.MathUtils.lerp(-9.0, -2.5, p1)
       );
-    } else if (t < 14.5) {
-      const p2 = THREE.MathUtils.smoothstep(t, 8.5, 14.5);
+    } else if (t < 14.8) {
+      const p2 = THREE.MathUtils.smoothstep(t, 8.5, 14.8);
       camera.position.set(
-        0.0,
-        THREE.MathUtils.lerp(11.2, 3.4, p2),
-        THREE.MathUtils.lerp(26.0, 2.2, p2)
+        THREE.MathUtils.lerp(0.0, 1.2, p2),
+        THREE.MathUtils.lerp(25.0, 5.4, p2),
+        THREE.MathUtils.lerp(50.0, 15.6, p2)
       );
       camera.lookAt(
         0.0,
-        THREE.MathUtils.lerp(3.0, 2.3, p2),
-        THREE.MathUtils.lerp(-6.5, -5.8, p2)
+        THREE.MathUtils.lerp(2.0, 2.4, p2),
+        THREE.MathUtils.lerp(-2.5, -0.5, p2)
       );
     } else {
-      const p3 = THREE.MathUtils.smoothstep(t, 14.5, 21.0);
+      const p3 = THREE.MathUtils.smoothstep(t, 14.8, 21.0);
       camera.position.set(
-        THREE.MathUtils.lerp(0.0, 0.6, p3),
-        THREE.MathUtils.lerp(3.4, 4.4, p3),
-        THREE.MathUtils.lerp(2.2, 8.2, p3)
+        THREE.MathUtils.lerp(1.2, -1.4, p3),
+        THREE.MathUtils.lerp(5.4, 3.4, p3),
+        THREE.MathUtils.lerp(15.6, 10.6, p3)
       );
       camera.lookAt(
         0.0,
-        THREE.MathUtils.lerp(2.3, 1.8, p3),
-        THREE.MathUtils.lerp(-5.8, -1.8, p3)
+        THREE.MathUtils.lerp(2.4, 2.1, p3),
+        THREE.MathUtils.lerp(-0.5, 1.2, p3)
       );
     }
   };
