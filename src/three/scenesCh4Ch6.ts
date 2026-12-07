@@ -702,9 +702,9 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
 
   // 3 Comic Speech Bubbles over Baghdad Neighborhood Vignettes (42.2..51.3s)
   const ch4VigBubbles: SpeechBubbleCue[] = [
-    { sp: createSpeechBubbleSprite('Dukungan', 'Istana!', '#B45309', 'left'), start: 42.1, end: 45.05, width: 1.85 },
-    { sp: createSpeechBubbleSprite('Pesanan', 'keluarga berada', '#0369A1', 'left'), start: 45.1, end: 48.1, width: 1.9 },
-    { sp: createSpeechBubbleSprite('Untuk dokter', '& sarjana!', '#15803D', 'center'), start: 48.15, end: 51.3, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Dukungan', 'Istana!', '#B45309', 'left'), start: 42.2, end: 45.35, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Pesanan', 'keluarga berada', '#0369A1', 'left'), start: 45.9, end: 48.4, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Untuk dokter', '& sarjana!', '#15803D', 'center'), start: 48.9, end: 51.3, width: 1.9 },
   ];
   [
     [0.0, plazaY + 2.25, 8.2],
@@ -1555,7 +1555,7 @@ export function createLedgerAndBridgeWorld(): SceneController {
   ];
   [
     [-7.7, 2.22, 0.25],
-    [-6.0, 2.22, -0.65],
+    [-6.0, 1.98, -0.65],
     [-4.3, 2.22, 0.25],
     [4.2, 2.28, -0.4],
     [7.1, 2.28, -1.6],
