@@ -11,32 +11,23 @@ import {
 } from 'remotion';
 import {
   SceneController,
-  createBaghdadCityFlythroughScene,
-  createCourtyardAndLedgerLongTake,
-  createHunainLibraryLongTake,
-  createModernPhoneScene,
-  createSeatedScribeScene,
+  createUnifiedBaghdadWorld,
+  createUnifiedLibraryTimelapseWorld,
   createWorldMapFlyoverScene,
 } from './three/scenes';
 import { setSatelliteMapTexture } from './three/extraTextures';
 import { HudCue, HudOverlay } from './HudOverlay';
 
 const SHOTS = [
-  { id: 'hunainLibrary', startSec: 0.0, endSec: 10.6 },
-  { id: 'modernPhone', startSec: 10.6, endSec: 14.2 },
-  { id: 'seatedScribe', startSec: 14.2, endSec: 18.0 },
+  { id: 'libraryTimelapseHall', startSec: 0.0, endSec: 18.0 },
   { id: 'worldMapFlyover', startSec: 18.0, endSec: 22.6 },
-  { id: 'courtyardLedger', startSec: 22.6, endSec: 39.0 },
-  { id: 'baghdadFlythrough', startSec: 39.0, endSec: 60.0 },
+  { id: 'baghdadUnifiedWorld', startSec: 22.6, endSec: 60.0 },
 ] as const;
 
 const SCENE_FACTORIES: Record<string, () => SceneController> = {
-  hunainLibrary: createHunainLibraryLongTake,
-  modernPhone: createModernPhoneScene,
-  seatedScribe: createSeatedScribeScene,
+  libraryTimelapseHall: createUnifiedLibraryTimelapseWorld,
   worldMapFlyover: createWorldMapFlyoverScene,
-  courtyardLedger: createCourtyardAndLedgerLongTake,
-  baghdadFlythrough: createBaghdadCityFlythroughScene,
+  baghdadUnifiedWorld: createUnifiedBaghdadWorld,
 };
 
 const CH01_HUD_CUES: HudCue[] = [
@@ -185,8 +176,8 @@ export const Chapter01: React.FC = () => {
         satTex.anisotropy = 4;
         setSatelliteMapTexture(satTex);
 
-        const initCtrl = SCENE_FACTORIES.hunainLibrary();
-        scenesRef.current.hunainLibrary = initCtrl;
+        const initCtrl = SCENE_FACTORIES.libraryTimelapseHall();
+        scenesRef.current.libraryTimelapseHall = initCtrl;
         initCtrl.camera.aspect = width / height;
         initCtrl.camera.updateProjectionMatrix();
         initCtrl.update(0);
@@ -198,8 +189,8 @@ export const Chapter01: React.FC = () => {
       undefined,
       () => {
         if (cancelled) return;
-        const initCtrl = SCENE_FACTORIES.hunainLibrary();
-        scenesRef.current.hunainLibrary = initCtrl;
+        const initCtrl = SCENE_FACTORIES.libraryTimelapseHall();
+        scenesRef.current.libraryTimelapseHall = initCtrl;
         initCtrl.camera.aspect = width / height;
         initCtrl.camera.updateProjectionMatrix();
         initCtrl.update(0);

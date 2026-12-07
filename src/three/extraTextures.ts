@@ -945,8 +945,8 @@ export function createOasisGardenTexture(): THREE.CanvasTexture {
   }
   ctx.restore();
 
-  // Central cream-stone plaza circle (r = 0.38 of texture radius = 0.38 * 512 = 195px)
-  const plazaR = 512 * 0.38;
+  // Central cream-stone plaza circle (r = 0.48 of texture radius)
+  const plazaR = 512 * 0.48;
   ctx.save();
   ctx.beginPath();
   ctx.arc(512, 512, plazaR, 0, Math.PI * 2);

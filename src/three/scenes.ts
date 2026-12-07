@@ -24,7 +24,6 @@ import {
   createWallBannerTexture,
   getSatelliteMapTexture,
 } from './extraTextures';
-import { createOceanWater } from './ships';
 
 export interface SceneController {
   scene: THREE.Scene;
@@ -355,50 +354,6 @@ function createRoundedTree(height = 3.2, crownColor = 0x4d8b31): THREE.Group {
   return g;
 }
 
-function createPalmTree(height = 4.2, lean = 0.22): THREE.Group {
-  const g = new THREE.Group();
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x734928, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({
-    color: 0x3b7a3d,
-    roughness: 0.75,
-    side: THREE.DoubleSide,
-  });
-
-  const segments = 6;
-  const segH = height / segments;
-  let curX = 0;
-  for (let i = 0; i < segments; i++) {
-    const rBot = 0.2 - i * 0.018;
-    const rTop = 0.18 - i * 0.018;
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH * 1.06, 12), trunkMat);
-    const stepX = (i / segments) * lean;
-    curX += stepX * 0.35;
-    seg.position.set(curX, segH * (i + 0.5), 0);
-    seg.rotation.z = -stepX * 0.45;
-    seg.castShadow = true;
-    addInkOutline(seg, 1.05);
-    g.add(seg);
-  }
-
-  const crown = new THREE.Group();
-  crown.position.set(curX, height, 0);
-  for (let i = 0; i < 7; i++) {
-    const ang = (i / 7) * Math.PI * 2;
-    const frondPivot = new THREE.Group();
-    frondPivot.rotation.y = ang;
-    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.2, 6), leafMat);
-    frond.scale.set(0.35, 1.0, 0.9);
-    frond.rotation.z = -Math.PI * 0.62;
-    frond.position.set(1.0, -0.18, 0);
-    frond.castShadow = true;
-    addInkOutline(frond, 1.045);
-    frondPivot.add(frond);
-    crown.add(frondPivot);
-  }
-  g.add(crown);
-  return g;
-}
-
 function createBookshelf(width: number, woodMat: THREE.Material, seed: number, leaveGap: boolean): {
   group: THREE.Group;
   gapWorldLocal: THREE.Vector3;
@@ -599,14 +554,24 @@ function buildAbbasidHallRoom(
 }
 
 // ============================================================================
-// SCENE 1 (0.0s - 10.6s): ENCLOSED LIBRARY HALL — WALK, INSPECT, POINT, SHRUG
+// WORLD 1 (0.0s - 18.0s): UNIFIED ABBASID HALL — LIBRARY + TIMELAPSE + SCRIBE
 // ============================================================================
-export function createHunainLibraryLongTake(): SceneController {
+export function createUnifiedLibraryTimelapseWorld(): SceneController {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x523b2c, 0.015);
+  const fogColor9th = new THREE.Color(0x523b2c);
+  const fogColorModern = new THREE.Color(0xdbeafe);
+  const fog = new THREE.FogExp2(0x523b2c, 0.015);
+  scene.fog = fog;
   addSkyDome(scene, 'sunset');
 
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 320);
+
+  const hemiColor9th = new THREE.Color(0xffe9c7);
+  const hemiGround9th = new THREE.Color(0x3f2e22);
+  const hemiColorMod = new THREE.Color(0xffffff);
+  const hemiGroundMod = new THREE.Color(0x64748b);
+  const sunColor9th = new THREE.Color(0xffd296);
+  const sunColorMod = new THREE.Color(0xfffbeb);
 
   const hemi = new THREE.HemisphereLight(0xffe9c7, 0x3f2e22, 1.28);
   scene.add(hemi);
@@ -614,40 +579,45 @@ export function createHunainLibraryLongTake(): SceneController {
   sun.position.set(-6, 11, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -16;
+  sun.shadow.camera.right = 16;
+  sun.shadow.camera.top = 12;
+  sun.shadow.camera.bottom = -12;
   scene.add(sun);
 
   buildAbbasidHallRoom(scene, {
-    width: 18,
-    depth: 13,
-    wallZ: -3.8,
-    columnXs: [-6.8, -0.4, 6.8],
-    windowXs: [-4.2, 4.6],
-    bannerXs: [-2.0, 2.0],
+    width: 24,
+    depth: 14,
+    wallZ: -3.6,
+    columnXs: [-9.5, -0.4, 9.5],
+    windowXs: [-6.4, 2.6, 7.6],
+    bannerXs: [-2.6, 5.2],
   });
 
-  // Crimson carpet runner down center
-  const carpet = new THREE.Mesh(
-    new THREE.PlaneGeometry(10.5, 4.2),
+  const woodTex = createWoodPlankTexture('#724724', 'rgba(35, 18, 8, 0.6)', 2, 3);
+  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82 });
+
+  // ---- BAY A (x = -5.0): 9TH-CENTURY LIBRARY + SAME-ROOM TIMELAPSE MORPH ----
+  const era9thGroup = new THREE.Group();
+  scene.add(era9thGroup);
+
+  const rugA = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 4.2),
     new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
   );
-  carpet.rotation.x = -Math.PI / 2;
-  carpet.position.set(0, 0.01, 0.45);
-  carpet.receiveShadow = true;
-  scene.add(carpet);
+  rugA.rotation.x = -Math.PI / 2;
+  rugA.position.set(-5.0, 0.01, -0.6);
+  rugA.receiveShadow = true;
+  era9thGroup.add(rugA);
 
-  const woodTex = createWoodPlankTexture('#7b4d29', 'rgba(38, 22, 10, 0.55)', 2, 4);
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8 });
-
-  // Two filled bookshelves against back wall (between columns)
   const leftShelf = createBookshelf(3.8, woodMat, 101, false);
-  leftShelf.group.position.set(-2.9, 0, -2.95);
-  scene.add(leftShelf.group);
+  leftShelf.group.position.set(-7.2, 0, -2.95);
+  era9thGroup.add(leftShelf.group);
 
   const rightShelf = createBookshelf(4.4, woodMat, 202, true);
-  rightShelf.group.position.set(2.3, 0, -2.95);
-  scene.add(rightShelf.group);
+  rightShelf.group.position.set(-2.5, 0, -2.95);
+  era9thGroup.add(rightShelf.group);
 
-  // Glowing cyan wireframe missing book + golden '?' inside rightShelf gap
   const ghostGroup = new THREE.Group();
   ghostGroup.position.copy(rightShelf.group.position).add(rightShelf.gapWorldLocal);
   const ghostGeo = new THREE.BoxGeometry(0.42, 0.68, 0.46);
@@ -670,185 +640,86 @@ export function createHunainLibraryLongTake(): SceneController {
   qMark.scale.setScalar(0.84);
   qMark.position.set(0, 0.06, 0.36);
   ghostGroup.add(qMark);
-  scene.add(ghostGroup);
+  era9thGroup.add(ghostGroup);
 
-  // Side study table & oil lamp positioned clear on far right
-  const table = createTableWithLegs(2.1, 0.84, 1.15, woodMat);
-  table.position.set(5.4, 0, 0.7);
-  table.rotation.y = -0.35;
-  scene.add(table);
+  const tableA = createTableWithLegs(1.9, 0.84, 1.1, woodMat);
+  tableA.position.set(-8.6, 0, 0.7);
+  tableA.rotation.y = 0.32;
+  era9thGroup.add(tableA);
 
-  const lamp = createOilLamp(21);
-  lamp.group.position.set(5.75, 0.84, 0.55);
-  scene.add(lamp.group);
+  const lampA = createOilLamp(21);
+  lampA.group.position.set(-8.3, 0.84, 0.6);
+  era9thGroup.add(lampA.group);
 
-  // Hunain Ibn Ishaq (3-beat interactive acting!)
   const hunain = new BeanCharacter({
     armor: 'byzantineBlue',
     headgear: 'turban',
     expression: 'confused',
   });
-  hunain.root.position.set(-2.8, 0, -1.25);
-  scene.add(hunain.root);
+  hunain.root.position.set(-7.6, 0, -1.25);
+  era9thGroup.add(hunain.root);
 
-  let expr: 'confused' | 'worried' = 'confused';
+  // ---- BAY A MODERN ERA OVERLAY (MORPHS INTO SAME BAY A AT t = 10.1..14.5s) ----
+  const eraModernGroup = new THREE.Group();
+  eraModernGroup.visible = false;
+  scene.add(eraModernGroup);
 
-  const update = (t: number) => {
-    lamp.update(t);
-
-    if (t < 3.8) {
-      // Beat 1: Brisk walk along bookshelves scanning spines with confused expression
-      if (expr !== 'confused') {
-        hunain.setExpression('confused');
-        expr = 'confused';
-      }
-      const walkU = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
-      hunain.root.position.set(THREE.MathUtils.lerp(-2.8, 2.0, walkU), 0, -1.25);
-      hunain.root.rotation.y = Math.PI * 0.46;
-      const scanYaw = Math.sin(t * 3.0) * 0.48 - 0.65;
-      hunain.setWalkLook(t, scanYaw, 0.85, 6.6);
-    } else if (t < 6.4) {
-      // Beat 2: Stop at empty shelf gap, lean in & switch to worried
-      hunain.root.position.set(2.0, 0, -1.25);
-      const turnToGap = THREE.MathUtils.smoothstep(t, 3.8, 4.7);
-      hunain.root.rotation.y = THREE.MathUtils.lerp(Math.PI * 0.46, Math.PI * 0.78, turnToGap);
-      if (t > 4.9 && expr !== 'worried') {
-        hunain.setExpression('worried');
-        expr = 'worried';
-      }
-      hunain.setInspectLean(t, 0.3);
-      hunain.headGroup.rotation.y = Math.sin(t * 3.5) * 0.16;
-    } else if (t < 8.4) {
-      // Beat 3A: Turn 3/4 toward camera while pointing dramatically at the glowing gap
-      hunain.root.position.set(2.0, 0, -1.25);
-      const turnOut = THREE.MathUtils.smoothstep(t, 6.4, 7.2);
-      hunain.root.rotation.y = THREE.MathUtils.lerp(Math.PI * 0.78, 0.25, turnOut);
-      hunain.setPoint(t, 1, 0.2);
-    } else {
-      // Beat 3B: Throw both hands up / shrug toward viewer in exasperation
-      hunain.root.position.set(2.0, 0, -1.25);
-      hunain.root.rotation.y = 0.22;
-      if (t < 9.5) hunain.setThrowHandsUp(t, 0.5);
-      else hunain.setShrug(t, 0.5);
-    }
-
-    const reveal = THREE.MathUtils.smoothstep(t, 4.5, 5.6);
-    ghostGroup.visible = reveal > 0.02;
-    ghostGroup.scale.setScalar(0.75 + reveal * 0.25);
-    qMark.rotation.y = t * 2.0;
-    qMark.position.y = 0.06 + Math.sin(t * 3.2) * 0.05;
-
-    // v5 Fast Continuous Camera Choreography (lateral tracking -> rapid push-in -> expressive reaction framing)
-    if (t < 3.8) {
-      const pWalk = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
-      const hx = THREE.MathUtils.lerp(-2.8, 2.0, pWalk);
-      camera.position.set(hx - 0.85, 2.35, 3.55);
-      camera.lookAt(hx + 0.35, 1.42, -1.65);
-    } else {
-      applyFastBeatCamera(camera, t, [
-        {
-          start: 0.0,
-          end: 3.8,
-          transDur: 0,
-          posStart: [1.15, 2.35, 3.55],
-          posEnd: [1.15, 2.35, 3.55],
-          lookStart: [2.35, 1.42, -1.65],
-          lookEnd: [2.35, 1.42, -1.65],
-        },
-        {
-          start: 3.8,
-          end: 7.2,
-          transDur: 0.75,
-          posStart: [1.72, 1.82, 1.98],
-          posEnd: [1.95, 1.82, 1.98],
-          lookStart: [2.22, 1.48, -1.70],
-          lookEnd: [2.22, 1.48, -1.70],
-        },
-        {
-          start: 7.2,
-          end: 10.6,
-          transDur: 0.75,
-          posStart: [1.15, 1.72, 1.62],
-          posEnd: [1.45, 1.72, 1.62],
-          lookStart: [2.08, 1.40, -1.45],
-          lookEnd: [2.08, 1.40, -1.45],
-        },
-      ]);
-    }
-  };
-
-  return { scene, camera, update };
-}
-
-// ============================================================================
-// SCENE 2 (10.6s - 14.2s): FUTURE / TODAY — SMARTPHONE + EXCITED GESTURE
-// ============================================================================
-export function createModernPhoneScene(): SceneController {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xcbeafe);
-  scene.fog = new THREE.FogExp2(0xdbeafe, 0.0075);
-
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 260);
-
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 1.35);
-  scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
-  sun.position.set(6, 12, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  scene.add(sun);
-
-  const floor = new THREE.Mesh(
-    new THREE.BoxGeometry(16, 0.3, 12),
-    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.1 })
+  const modFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(8.2, 0.16, 7.6),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.1 })
   );
-  floor.position.set(0, -0.15, 0);
-  floor.receiveShadow = true;
-  addEdgeLines(floor, 30, 0x94a3b8);
-  scene.add(floor);
+  modFloor.position.set(-5.0, 0.08, -0.2);
+  modFloor.receiveShadow = true;
+  addEdgeLines(modFloor, 30, 0x94a3b8);
+  eraModernGroup.add(modFloor);
 
-  // Sleek lounge pillars & glass railing
-  const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.45 });
-  for (const px of [-4.6, 4.6]) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 5.2, 20), pillarMat);
-    col.position.set(px, 2.6, -4.4);
-    scene.add(col);
+  const modPillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.45 });
+  for (const px of [-8.7, -1.3]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 4.6, 18), modPillarMat);
+    col.position.set(px, 2.3, -3.15);
+    eraModernGroup.add(col);
   }
-  const railGlass = new THREE.Mesh(
-    new THREE.BoxGeometry(15.6, 1.0, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.35, roughness: 0.1 })
+  const modGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 0.95, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.38, roughness: 0.1 })
   );
-  railGlass.position.set(0, 0.5, -4.4);
-  scene.add(railGlass);
+  modGlass.position.set(-5.0, 0.64, -3.15);
+  eraModernGroup.add(modGlass);
 
-  // Futuristic skyline
-  const rand = mulberry32(717);
+  const skylineBack = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.8, 5.2),
+    new THREE.MeshBasicMaterial({ color: 0xcbeafe })
+  );
+  skylineBack.position.set(-5.0, 2.75, -3.32);
+  eraModernGroup.add(skylineBack);
+
+  const modRand = mulberry32(717);
   const towerColors = [0x93c5fd, 0xbae6fd, 0x60a5fa, 0xcbd5e1];
-  for (let i = 0; i < 18; i++) {
-    const h = 11 + rand() * 22;
-    const w = 2.4 + rand() * 2.2;
-    const tx = -28 + i * 3.4 + (rand() - 0.5) * 1.2;
-    const tz = -18 - rand() * 18;
+  for (let i = 0; i < 10; i++) {
+    const h = 2.4 + modRand() * 2.4;
+    const w = 0.55 + modRand() * 0.45;
+    const tx = -8.3 + i * 0.72;
+    const tz = -3.05 - modRand() * 0.16;
     const tower = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, w),
+      new THREE.BoxGeometry(w, h, 0.18),
       new THREE.MeshStandardMaterial({ color: towerColors[i % towerColors.length], roughness: 0.28, metalness: 0.35 })
     );
-    tower.position.set(tx, h / 2 - 4, tz);
+    tower.position.set(tx, h / 2 + 0.16, tz);
     addEdgeLines(tower, 30, 0x0284c7);
-    scene.add(tower);
+    eraModernGroup.add(tower);
   }
 
-  for (const px of [-3.4, 3.4]) {
+  for (const px of [-8.0, -2.0]) {
     const pot = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 0.65, 1.1),
+      new THREE.BoxGeometry(0.95, 0.55, 0.95),
       new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 })
     );
-    pot.position.set(px, 0.325, -3.5);
+    pot.position.set(px, 0.435, -2.55);
     addInkOutline(pot, 1.03);
-    scene.add(pot);
-    const tree = createRoundedTree(2.6, 0x3f8f38);
-    tree.position.set(px, 0.65, -3.5);
-    scene.add(tree);
+    eraModernGroup.add(pot);
+    const tree = createRoundedTree(2.3, 0x3f8f38);
+    tree.position.set(px, 0.71, -2.55);
+    eraModernGroup.add(tree);
   }
 
   const userChar = new BeanCharacter({
@@ -856,12 +727,12 @@ export function createModernPhoneScene(): SceneController {
     headgear: 'hairCap',
     expression: 'neutral',
   });
-  userChar.root.position.set(0, 0, 0);
-  scene.add(userChar.root);
+  userChar.root.position.set(-5.0, 0.16, 0);
+  eraModernGroup.add(userChar.root);
 
   const phoneGroup = new THREE.Group();
   const phoneBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 0.40, 0.028),
+    new THREE.BoxGeometry(0.22, 0.4, 0.028),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.5 })
   );
   addInkOutline(phoneBody, 1.05);
@@ -875,21 +746,25 @@ export function createModernPhoneScene(): SceneController {
   phoneScreen.position.z = -0.016;
   phoneGroup.add(phoneScreen);
 
-  // Sleek metallic camera bump on rear of phone (+Z)
   const camIsland = new THREE.Mesh(
     new THREE.BoxGeometry(0.085, 0.085, 0.012),
     new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.25 })
   );
   camIsland.position.set(-0.045, 0.13, 0.016);
   phoneGroup.add(camIsland);
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.9, roughness: 0.1 });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.4,
+    metalness: 0.9,
+    roughness: 0.1,
+  });
   for (const ly of [0.15, 0.11]) {
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12), lensMat);
     lens.rotation.x = Math.PI / 2;
     lens.position.set(-0.06, ly, 0.023);
     phoneGroup.add(lens);
   }
-  // Attach directly to left hand so phone never floats or clips!
   phoneGroup.position.set(0.08, -0.28, 0.06);
   phoneGroup.rotation.set(0.32, -0.35, 0.15);
   userChar.leftElbow.add(phoneGroup);
@@ -901,9 +776,9 @@ export function createModernPhoneScene(): SceneController {
     depthWrite: false,
   });
   const holoOffsets = [
-    [-0.95, 1.48, 0.2],
-    [0.95, 1.56, 0.35],
-    [1.45, 1.24, 0.1],
+    [-5.95, 1.64, 0.2],
+    [-4.05, 1.72, 0.35],
+    [-3.55, 1.40, 0.1],
   ];
   const holoCards: THREE.Group[] = [];
   for (const [hx, hy, hz] of holoOffsets) {
@@ -914,211 +789,301 @@ export function createModernPhoneScene(): SceneController {
       new THREE.Mesh(geo, holoMat),
       new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x0284c7 }))
     );
-    scene.add(cg);
+    eraModernGroup.add(cg);
     holoCards.push(cg);
   }
 
-  let swappedTalking = false;
-
-  const update = (t: number) => {
-    if (t < 1.9) {
-      userChar.setHoldPhone(t, 0.2);
-    } else {
-      if (!swappedTalking) {
-        userChar.setExpression('talking');
-        swappedTalking = true;
-      }
-      userChar.setIdle(t, 0.2);
-      userChar.headGroup.rotation.x = 0.08;
-      userChar.headGroup.rotation.y = Math.sin(t * 2.5) * 0.14;
-      // Left hand keeps holding phone up cleanly; right hand gestures toward holo cards!
-      userChar.leftShoulder.rotation.set(-0.85, 0.32, 0.14);
-      userChar.leftElbow.rotation.set(-0.82, 0, 0);
-      userChar.rightShoulder.rotation.set(-1.15 + Math.sin(t * 7) * 0.22, -0.35, -0.45);
-      userChar.rightElbow.rotation.set(-0.45, 0, 0);
-    }
-
-    holoCards.forEach((card, i) => {
-      const s = springOut(t, 0.55 + i * 0.36, 0.35);
-      card.visible = s > 0.01;
-      card.scale.setScalar(Math.max(0.001, s));
-      card.position.y = holoOffsets[i][1] + Math.sin(t * 3.4 + i) * 0.05;
-      card.rotation.y = t * 0.5 + i;
-    });
-
-    applyFastBeatCamera(camera, t, [
-      {
-        start: 0.0,
-        end: 0.85,
-        transDur: 0,
-        posStart: [-1.85, 2.55, 3.55],
-        posEnd: [-1.60, 2.55, 3.55],
-        lookStart: [0.05, 1.36, 0.25],
-        lookEnd: [0.05, 1.36, 0.25],
-      },
-      {
-        start: 0.85,
-        end: 3.6,
-        transDur: 0.70,
-        posStart: [0.38, 1.62, 2.02],
-        posEnd: [0.68, 1.62, 2.02],
-        lookStart: [0.05, 1.24, 0.25],
-        lookEnd: [0.05, 1.24, 0.25],
-      },
-    ]);
-  };
-
-  return { scene, camera, update };
-}
-
-// ============================================================================
-// SCENE 3 (14.2s - 18.0s): ENCLOSED SCRIPTORIUM — SEATED SCRIBE (ZERO CLIPPING)
-// ============================================================================
-export function createSeatedScribeScene(): SceneController {
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x4b3423, 0.018);
-  addSkyDome(scene, 'sunset');
-
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 240);
-
-  const hemi = new THREE.HemisphereLight(0xffe5c2, 0x2f1f14, 1.15);
-  scene.add(hemi);
-  const warmKey = new THREE.DirectionalLight(0xffc37a, 1.32);
-  warmKey.position.set(-5, 9, 6);
-  warmKey.castShadow = true;
-  warmKey.shadow.mapSize.set(1024, 1024);
-  scene.add(warmKey);
-
-  buildAbbasidHallRoom(scene, {
-    width: 15,
-    depth: 12,
-    wallZ: -3.6,
-    columnXs: [-4.6, 4.6],
-    windowXs: [-2.4],
-    bannerXs: [2.4],
+  // Luminous Cyan-Gold Timelapse Sweep Ring in Bay A
+  const timelapseRingMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
   });
+  const timelapseRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 48), timelapseRingMat);
+  timelapseRing.rotation.x = -Math.PI / 2;
+  timelapseRing.position.set(-5.0, 0.2, -0.2);
+  scene.add(timelapseRing);
 
-  const woodTex = createWoodPlankTexture('#6e4423', 'rgba(35, 18, 8, 0.6)', 2, 3);
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82 });
-
-  const rug = new THREE.Mesh(
+  // ---- BAY B (x = +5.0): ADJACENT SEATED SCRIBE SCRIPTORIUM (ZERO CUT!) ----
+  const rugB = new THREE.Mesh(
     new THREE.PlaneGeometry(5.6, 3.8),
     new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
   );
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.008, -0.35);
-  scene.add(rug);
+  rugB.rotation.x = -Math.PI / 2;
+  rugB.position.set(5.0, 0.01, -0.35);
+  scene.add(rugB);
 
-  const bgShelf = createBookshelf(3.4, woodMat, 303, false);
-  bgShelf.group.position.set(0.0, 0, -2.95);
-  scene.add(bgShelf.group);
+  const bgShelfB = createBookshelf(3.4, woodMat, 303, false);
+  bgShelfB.group.position.set(5.0, 0, -2.95);
+  scene.add(bgShelfB.group);
 
-  // Writing desk (topY = 0.78, back edge z = -0.68)
-  const desk = createTableWithLegs(2.7, 0.78, 1.36, woodMat);
-  desk.position.set(0, 0, 0);
-  scene.add(desk);
+  const deskB = createTableWithLegs(2.7, 0.78, 1.36, woodMat);
+  deskB.position.set(5.0, 0, 0);
+  scene.add(deskB);
 
-  const stool = createWoodenStool(woodMat, 0.42);
-  stool.position.set(0, 0, -1.16);
-  scene.add(stool);
+  const stoolB = createWoodenStool(woodMat, 0.42);
+  stoolB.position.set(5.0, 0, -1.16);
+  scene.add(stoolB);
 
-  const scrollSheet = new THREE.Mesh(
+  const scrollSheetB = new THREE.Mesh(
     new THREE.PlaneGeometry(0.95, 1.12),
     new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.86 })
   );
-  scrollSheet.rotation.x = -Math.PI / 2;
-  scrollSheet.position.set(0, 0.786, -0.05);
-  scrollSheet.receiveShadow = true;
-  scene.add(scrollSheet);
+  scrollSheetB.rotation.x = -Math.PI / 2;
+  scrollSheetB.position.set(5.0, 0.786, -0.05);
+  scrollSheetB.receiveShadow = true;
+  scene.add(scrollSheetB);
 
   const rollBarMat = new THREE.MeshStandardMaterial({ color: 0xf0dfb8, roughness: 0.84 });
   for (const rz of [-0.6, 0.5]) {
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 1.0, 14), rollBarMat);
     bar.rotation.z = Math.PI / 2;
-    bar.position.set(0, 0.825, rz);
+    bar.position.set(5.0, 0.825, rz);
     addInkOutline(bar, 1.05);
     scene.add(bar);
   }
 
-  const blankMask = new THREE.Mesh(
+  const blankMaskB = new THREE.Mesh(
     new THREE.PlaneGeometry(0.88, 0.92),
     new THREE.MeshStandardMaterial({ color: 0xeddcb8, roughness: 0.88 })
   );
-  blankMask.rotation.x = -Math.PI / 2;
-  blankMask.position.set(0, 0.79, 0.04);
-  scene.add(blankMask);
+  blankMaskB.rotation.x = -Math.PI / 2;
+  blankMaskB.position.set(5.0, 0.79, 0.04);
+  scene.add(blankMaskB);
 
-  // Reference codex on left + brass inkwell & oil lamp on right
-  const refCodex = createBookMesh(0.46, 0.1, 0.36, 0x1e4e79, true);
-  refCodex.position.set(-0.88, 0.84, -0.15);
-  refCodex.rotation.y = 0.28;
-  scene.add(refCodex);
+  const refCodexB = createBookMesh(0.46, 0.1, 0.36, 0x1e4e79, true);
+  refCodexB.position.set(4.12, 0.84, -0.15);
+  refCodexB.rotation.y = 0.28;
+  scene.add(refCodexB);
 
-  const inkwell = new THREE.Mesh(
+  const inkwellB = new THREE.Mesh(
     new THREE.CylinderGeometry(0.07, 0.09, 0.12, 14),
     new THREE.MeshStandardMaterial({ color: 0xd99b26, metalness: 0.78, roughness: 0.28 })
   );
-  inkwell.position.set(0.75, 0.84, -0.25);
-  addInkOutline(inkwell, 1.06);
-  scene.add(inkwell);
+  inkwellB.position.set(5.75, 0.84, -0.25);
+  addInkOutline(inkwellB, 1.06);
+  scene.add(inkwellB);
 
-  const lamp = createOilLamp(33);
-  lamp.group.position.set(1.02, 0.78, -0.28);
-  scene.add(lamp.group);
+  const lampB = createOilLamp(33);
+  lampB.group.position.set(6.02, 0.78, -0.28);
+  scene.add(lampB.group);
 
   const scribe = new BeanCharacter({
     armor: 'enemyBrown',
     headgear: 'turban',
     expression: 'focused',
   });
-  scribe.root.position.set(0, -0.02, -1.16);
+  scribe.root.position.set(5.0, -0.02, -1.16);
   scene.add(scribe.root);
 
-  const pen = new THREE.Mesh(
+  const penB = new THREE.Mesh(
     new THREE.CylinderGeometry(0.014, 0.007, 0.36, 8),
     new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.7 })
   );
-  pen.position.set(0, -0.28, 0.12);
-  pen.rotation.x = Math.PI * 0.28;
-  addInkOutline(pen, 1.08);
-  scribe.rightElbow.add(pen);
+  penB.position.set(0, -0.28, 0.12);
+  penB.rotation.x = Math.PI * 0.28;
+  addInkOutline(penB, 1.08);
+  scribe.rightElbow.add(penB);
+
+  let expr: 'confused' | 'worried' = 'confused';
+  let userExpr: 'neutral' | 'talking' = 'neutral';
 
   const update = (t: number) => {
-    lamp.update(t);
-    scribe.setSitWrite(t, 0.4);
-    // Periodically glance left toward the reference codex while writing!
-    if (t < 0.8) {
-      // Dip pen toward inkwell on right
+    lampA.update(t);
+    lampB.update(t);
+
+    // 1. Live Timelapse Era Morph factor inside Bay A
+    let modernFactor = 0;
+    let morphPulse = 0;
+    if (t >= 10.1 && t < 10.9) {
+      modernFactor = THREE.MathUtils.smoothstep(t, 10.1, 10.9);
+      morphPulse = Math.sin(modernFactor * Math.PI);
+    } else if (t >= 10.9 && t < 13.8) {
+      modernFactor = 1;
+    } else if (t >= 13.8 && t < 14.5) {
+      const rev = THREE.MathUtils.smoothstep(t, 13.8, 14.5);
+      modernFactor = 1 - rev;
+      morphPulse = Math.sin(rev * Math.PI);
+    }
+
+    const sunArc = modernFactor * Math.PI * 0.5;
+    sun.position.set(-6 + Math.sin(sunArc) * 12, 11 + Math.sin(sunArc) * 6, 8);
+    hemi.color.copy(hemiColor9th).lerp(hemiColorMod, modernFactor);
+    hemi.groundColor.copy(hemiGround9th).lerp(hemiGroundMod, modernFactor);
+    hemi.intensity = THREE.MathUtils.lerp(1.28, 1.55, modernFactor);
+    sun.color.copy(sunColor9th).lerp(sunColorMod, modernFactor);
+    fog.color.copy(fogColor9th).lerp(fogColorModern, modernFactor);
+    fog.density = THREE.MathUtils.lerp(0.015, 0.008, modernFactor);
+
+    timelapseRing.visible = morphPulse > 0.02;
+    timelapseRing.scale.setScalar(0.6 + morphPulse * 3.8);
+    timelapseRingMat.opacity = morphPulse * 0.72;
+
+    era9thGroup.visible = modernFactor < 0.48;
+    era9thGroup.scale.y = Math.max(0.001, 1 - THREE.MathUtils.smoothstep(modernFactor, 0, 0.45));
+
+    eraModernGroup.visible = modernFactor > 0.5;
+    eraModernGroup.scale.y = Math.max(0.001, THREE.MathUtils.smoothstep(modernFactor, 0.55, 1.0));
+
+    // 2. Bay A 9th-century acting (Hunain)
+    if (t < 3.8) {
+      if (expr !== 'confused') {
+        hunain.setExpression('confused');
+        expr = 'confused';
+      }
+      const walkU = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
+      hunain.root.position.set(THREE.MathUtils.lerp(-7.6, -2.8, walkU), 0, -1.25);
+      hunain.root.rotation.y = Math.PI * 0.46;
+      const scanYaw = Math.sin(t * 3.0) * 0.48 - 0.65;
+      hunain.setWalkLook(t, scanYaw, 0.85, 6.6);
+    } else if (t < 6.4) {
+      hunain.root.position.set(-2.8, 0, -1.25);
+      const turnToGap = THREE.MathUtils.smoothstep(t, 3.8, 4.7);
+      hunain.root.rotation.y = THREE.MathUtils.lerp(Math.PI * 0.46, Math.PI * 0.78, turnToGap);
+      if (t > 4.9 && expr !== 'worried') {
+        hunain.setExpression('worried');
+        expr = 'worried';
+      }
+      hunain.setInspectLean(t, 0.3);
+      hunain.headGroup.rotation.y = Math.sin(t * 3.5) * 0.16;
+    } else if (t < 8.4) {
+      hunain.root.position.set(-2.8, 0, -1.25);
+      const turnOut = THREE.MathUtils.smoothstep(t, 6.4, 7.2);
+      hunain.root.rotation.y = THREE.MathUtils.lerp(Math.PI * 0.78, 0.25, turnOut);
+      hunain.setPoint(t, 1, 0.2);
+    } else {
+      hunain.root.position.set(-2.8, 0, -1.25);
+      hunain.root.rotation.y = 0.22;
+      if (t < 9.5) hunain.setThrowHandsUp(t, 0.5);
+      else hunain.setShrug(t, 0.5);
+    }
+
+    const reveal = THREE.MathUtils.smoothstep(t, 4.5, 5.6);
+    ghostGroup.visible = reveal > 0.02;
+    ghostGroup.scale.setScalar(0.75 + reveal * 0.25);
+    qMark.rotation.y = t * 2.0;
+    qMark.position.y = 0.06 + Math.sin(t * 3.2) * 0.05;
+
+    // 3. Bay A Modern acting (Phone + Holo cards)
+    const modT = Math.max(0, t - 10.6);
+    if (modT < 1.9) {
+      if (userExpr !== 'neutral') {
+        userChar.setExpression('neutral');
+        userExpr = 'neutral';
+      }
+      userChar.setHoldPhone(modT, 0.2);
+    } else {
+      if (userExpr !== 'talking') {
+        userChar.setExpression('talking');
+        userExpr = 'talking';
+      }
+      userChar.setIdle(modT, 0.2);
+      userChar.headGroup.rotation.x = 0.08;
+      userChar.headGroup.rotation.y = Math.sin(modT * 2.5) * 0.14;
+      userChar.leftShoulder.rotation.set(-0.85, 0.32, 0.14);
+      userChar.leftElbow.rotation.set(-0.82, 0, 0);
+      userChar.rightShoulder.rotation.set(-1.15 + Math.sin(modT * 7) * 0.22, -0.35, -0.45);
+      userChar.rightElbow.rotation.set(-0.45, 0, 0);
+    }
+
+    holoCards.forEach((card, i) => {
+      const s = springOut(modT, 0.5 + i * 0.34, 0.35);
+      card.visible = s > 0.01;
+      card.scale.setScalar(Math.max(0.001, s));
+      card.position.y = holoOffsets[i][1] + Math.sin(t * 3.4 + i) * 0.05;
+      card.rotation.y = t * 0.5 + i;
+    });
+
+    // 4. Bay B Seated Scribe writing acting
+    const writeT = Math.max(0, t - 14.2);
+    scribe.setSitWrite(writeT, 0.4);
+    if (writeT < 0.8) {
       scribe.rightShoulder.rotation.y = -0.52;
       scribe.headGroup.rotation.y = -0.32;
     } else {
-      scribe.headGroup.rotation.y = Math.sin((t - 0.8) * 2.4) * 0.32;
+      scribe.headGroup.rotation.y = Math.sin((writeT - 0.8) * 2.4) * 0.32;
     }
+    const writeProg = THREE.MathUtils.clamp(writeT / 3.8, 0, 1);
+    blankMaskB.scale.y = Math.max(0.02, 1 - writeProg * 0.75);
+    blankMaskB.position.z = 0.04 + writeProg * 0.34;
 
-    const progress = THREE.MathUtils.clamp(t / 3.8, 0, 1);
-    blankMask.scale.y = Math.max(0.02, 1 - progress * 0.75);
-    blankMask.position.z = 0.04 + progress * 0.34;
-
-    applyFastBeatCamera(camera, t, [
-      {
-        start: 0.0,
-        end: 0.85,
-        transDur: 0,
-        posStart: [2.15, 2.85, 3.25],
-        posEnd: [1.95, 2.85, 3.25],
-        lookStart: [0.0, 0.96, -0.35],
-        lookEnd: [0.0, 0.96, -0.35],
-      },
-      {
-        start: 0.85,
-        end: 3.8,
-        transDur: 0.70,
-        posStart: [1.02, 1.52, 1.52],
-        posEnd: [0.55, 1.52, 1.52],
-        lookStart: [0.0, 0.96, -0.35],
-        lookEnd: [0.0, 0.96, -0.35],
-      },
-    ]);
+    // 5. Continuous Zero-Cut Fast-Beat Camera across Bay A -> Timelapse -> Bay B
+    if (t < 3.8) {
+      const pWalk = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
+      const hx = THREE.MathUtils.lerp(-7.6, -2.8, pWalk);
+      camera.position.set(hx - 0.85, 2.35, 3.55);
+      camera.lookAt(hx + 0.35, 1.42, -1.65);
+    } else {
+      applyFastBeatCamera(camera, t, [
+        {
+          start: 0.0,
+          end: 3.8,
+          transDur: 0,
+          posStart: [-3.65, 2.35, 3.55],
+          posEnd: [-3.65, 2.35, 3.55],
+          lookStart: [-2.45, 1.42, -1.65],
+          lookEnd: [-2.45, 1.42, -1.65],
+        },
+        {
+          start: 3.8,
+          end: 7.2,
+          transDur: 0.75,
+          posStart: [-3.08, 1.82, 1.98],
+          posEnd: [-2.85, 1.82, 1.98],
+          lookStart: [-2.58, 1.48, -1.70],
+          lookEnd: [-2.58, 1.48, -1.70],
+        },
+        {
+          start: 7.2,
+          end: 10.1,
+          transDur: 0.75,
+          posStart: [-3.65, 1.72, 1.62],
+          posEnd: [-3.35, 1.72, 1.62],
+          lookStart: [-2.72, 1.40, -1.45],
+          lookEnd: [-2.72, 1.40, -1.45],
+        },
+        {
+          start: 10.1,
+          end: 11.6,
+          transDur: 0.75,
+          arcLiftY: 0.4,
+          posStart: [-6.85, 2.65, 3.65],
+          posEnd: [-6.55, 2.65, 3.65],
+          lookStart: [-4.95, 1.45, 0.25],
+          lookEnd: [-4.95, 1.45, 0.25],
+        },
+        {
+          start: 11.6,
+          end: 13.8,
+          transDur: 0.65,
+          posStart: [-4.62, 1.78, 2.18],
+          posEnd: [-4.32, 1.78, 2.18],
+          lookStart: [-4.95, 1.38, 0.25],
+          lookEnd: [-4.95, 1.38, 0.25],
+        },
+        {
+          start: 13.8,
+          end: 15.8,
+          transDur: 0.95,
+          arcLiftY: 0.35,
+          posStart: [7.05, 2.85, 3.25],
+          posEnd: [6.85, 2.85, 3.25],
+          lookStart: [5.0, 0.96, -0.35],
+          lookEnd: [5.0, 0.96, -0.35],
+        },
+        {
+          start: 15.8,
+          end: 18.0,
+          transDur: 0.7,
+          posStart: [6.02, 1.52, 1.52],
+          posEnd: [5.55, 1.52, 1.52],
+          lookStart: [5.0, 0.96, -0.35],
+          lookEnd: [5.0, 0.96, -0.35],
+        },
+      ]);
+    }
   };
 
   return { scene, camera, update };
@@ -1295,301 +1260,8 @@ export function createWorldMapFlyoverScene(): SceneController {
 }
 
 // ============================================================================
-// SCENE 5 (22.6s - 39.0s): ENCLOSED TWO-ROOM LONG-TAKE (RECEPTION -> ARCHIVE)
-// ============================================================================
-export function createCourtyardAndLedgerLongTake(): SceneController {
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x563c2a, 0.014);
-  addSkyDome(scene, 'sunset');
-
-  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 260);
-
-  const hemi = new THREE.HemisphereLight(0xffe9c7, 0x3f2c1f, 1.28);
-  scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffd79e, 1.4);
-  sun.position.set(-4, 11, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  scene.add(sun);
-
-  buildAbbasidHallRoom(scene, {
-    width: 24,
-    depth: 14,
-    wallZ: -4.2,
-    columnXs: [-8.5, -0.3, 8.5],
-    windowXs: [-5.8, 1.8, 6.2],
-    bannerXs: [-2.6, 3.8],
-  });
-
-  const woodTex = createWoodPlankTexture('#754a26', 'rgba(35, 18, 8, 0.55)', 3, 4);
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82 });
-
-  // ---- ROOM A (x = -4.5): Collector Reception Hall ----
-  const rugA = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 4.2),
-    new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
-  );
-  rugA.rotation.x = -Math.PI / 2;
-  rugA.position.set(-4.5, 0.01, 0.1);
-  scene.add(rugA);
-
-  // Side wooden bench & cushion in background of Room A (Ref Image 2 & 4 room prop!)
-  const benchA = createTableWithLegs(2.2, 0.45, 0.75, woodMat);
-  benchA.position.set(-6.4, 0, -2.55);
-  scene.add(benchA);
-
-  const inspectTable = createTableWithLegs(2.3, 0.8, 1.4, woodMat);
-  inspectTable.position.set(-4.5, 0, 0);
-  scene.add(inspectTable);
-
-  const tatteredScroll = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.96, 1.2),
-    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(true), roughness: 0.85 })
-  );
-  tatteredScroll.rotation.x = -Math.PI / 2;
-  tatteredScroll.position.set(-4.5, 0.806, 0);
-  scene.add(tatteredScroll);
-
-  const gapOverlay = new THREE.Group();
-  gapOverlay.position.set(-4.5, 1.02, 0);
-  const gapGeo = new THREE.BoxGeometry(0.84, 0.06, 0.34);
-  gapOverlay.add(
-    new THREE.Mesh(
-      gapGeo,
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, depthWrite: false })
-    ),
-    new THREE.LineSegments(new THREE.EdgesGeometry(gapGeo), new THREE.LineBasicMaterial({ color: 0x38bdf8 }))
-  );
-  const qMark = createQuestionMarkMesh(0xfacc15);
-  qMark.scale.setScalar(0.72);
-  qMark.position.set(0, 0.32, 0);
-  gapOverlay.add(qMark);
-  scene.add(gapOverlay);
-
-  // Hunain & Collector standing 0.58m clear of table edges (ZERO clipping!)
-  const hunainA = new BeanCharacter({
-    armor: 'byzantineBlue',
-    headgear: 'turban',
-    expression: 'focused',
-  });
-  hunainA.root.position.set(-6.22, 0, 0.12);
-  hunainA.root.rotation.y = Math.PI * 0.36;
-  scene.add(hunainA.root);
-
-  const collector = new BeanCharacter({
-    armor: 'enemyGreen',
-    headgear: 'turban',
-    expression: 'talking',
-  });
-  collector.root.position.set(-2.78, 0, 0.12);
-  collector.root.rotation.y = -Math.PI * 0.36;
-  scene.add(collector.root);
-
-  // ---- ROOM B (x = +4.0): Hunain's Archive Writing Room ----
-  const rugB = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.2, 4.4),
-    new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
-  );
-  rugB.rotation.x = -Math.PI / 2;
-  rugB.position.set(4.0, 0.01, -0.1);
-  scene.add(rugB);
-
-  const shelfB = createBookshelf(3.6, woodMat, 505, false);
-  shelfB.group.position.set(4.0, 0, -3.2);
-  scene.add(shelfB.group);
-
-  const ledgerDesk = createTableWithLegs(5.2, 0.78, 1.6, woodMat);
-  ledgerDesk.position.set(4.0, 0, 0);
-  scene.add(ledgerDesk);
-
-  const stoolB = createWoodenStool(woodMat, 0.42);
-  stoolB.position.set(4.0, 0, -1.30);
-  scene.add(stoolB);
-
-  const hunainB = new BeanCharacter({
-    armor: 'byzantineBlue',
-    headgear: 'turban',
-    expression: 'focused',
-  });
-  hunainB.root.position.set(4.0, -0.02, -1.30);
-  scene.add(hunainB.root);
-
-  const penB = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.014, 0.007, 0.34, 8),
-    new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.7 })
-  );
-  penB.position.set(0, -0.28, 0.12);
-  penB.rotation.x = Math.PI * 0.28;
-  addInkOutline(penB, 1.08);
-  hunainB.rightElbow.add(penB);
-
-  const ledgerScroll = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.0, 0.85),
-    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.85 })
-  );
-  ledgerScroll.rotation.x = -Math.PI / 2;
-  ledgerScroll.position.set(4.0, 0.786, -0.18);
-  scene.add(ledgerScroll);
-
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xeab308,
-    metalness: 0.72,
-    roughness: 0.26,
-  });
-  const cardSpecs = [
-    { num: '01', title: 'PENERJEMAH', sub: 'Siapa penerjemahnya', accent: '#38BDF8', x: 2.25, start: 9.5 },
-    { num: '02', title: 'PEMESAN', sub: 'Siapa pembiayanya', accent: '#F59E0B', x: 4.0, start: 11.5 },
-    { num: '03', title: 'NASKAH LANGKA', sub: 'Mana yang sulit dicari', accent: '#EF4444', x: 5.75, start: 13.4 },
-  ];
-  const cardGroups: THREE.Group[] = [];
-  for (const spec of cardSpecs) {
-    const cg = new THREE.Group();
-    cg.position.set(spec.x, 0.78, 0.38);
-    cg.rotation.y = spec.x < 4.0 ? 0.14 : spec.x > 4.0 ? -0.14 : 0;
-
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.08, 0.28), goldMat);
-    stand.position.y = 0.04;
-    addInkOutline(stand, 1.04);
-    cg.add(stand);
-
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.36, 0.08), goldMat);
-    frame.position.y = 0.74;
-    frame.castShadow = true;
-    addInkOutline(frame, 1.03);
-    cg.add(frame);
-
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.95, 1.24),
-      new THREE.MeshBasicMaterial({
-        map: createRoadmapCardTexture(spec.num, spec.title, spec.sub, spec.accent),
-      })
-    );
-    face.position.set(0, 0.74, 0.045);
-    cg.add(face);
-
-    scene.add(cg);
-    cardGroups.push(cg);
-  }
-
-  let exprH: 'focused' | 'worried' = 'focused';
-  let exprC: 'talking' | 'confused' = 'talking';
-
-  const update = (t: number) => {
-    // Room A interactive acting
-    if (t < 3.4) {
-      if (exprH !== 'focused') {
-        hunainA.setExpression('focused');
-        exprH = 'focused';
-      }
-      if (exprC !== 'talking') {
-        collector.setExpression('talking');
-        exprC = 'talking';
-      }
-      hunainA.setInspectLean(t, 0.2);
-      collector.setExplain(t, 1.2);
-    } else {
-      if (exprH !== 'worried') {
-        hunainA.setExpression('worried');
-        exprH = 'worried';
-      }
-      if (exprC !== 'confused') {
-        collector.setExpression('confused');
-        exprC = 'confused';
-      }
-      if (t < 4.9) hunainA.setPoint(t, 1, 0.2);
-      else hunainA.setThrowHandsUp(t, 0.4);
-      collector.setShrug(t, 1.2);
-    }
-
-    const qPop = springOut(t, 3.4, 0.45);
-    gapOverlay.visible = qPop > 0.02;
-    gapOverlay.scale.setScalar(Math.max(0.001, qPop));
-    qMark.rotation.y = t * 2.0;
-    qMark.position.y = 0.32 + Math.sin(t * 3.5) * 0.05;
-
-    // Room B seated Hunain + 3 rising gold cards
-    hunainB.setSitWrite(t, 0.6);
-    if (t > 9.4) {
-      hunainB.headGroup.rotation.y = Math.sin(t * 1.4) * 0.22;
-    }
-    cardGroups.forEach((cg, idx) => {
-      const s = springOut(t, cardSpecs[idx].start, 0.45);
-      cg.visible = s > 0.01;
-      cg.scale.set(1, Math.max(0.001, s), 1);
-    });
-
-    applyFastBeatCamera(camera, t, [
-      {
-        start: 0.0,
-        end: 2.65,
-        transDur: 0,
-        posStart: [-4.5, 2.95, 5.45],
-        posEnd: [-4.05, 2.95, 5.45],
-        lookStart: [-4.5, 1.35, 0.0],
-        lookEnd: [-4.5, 1.35, 0.0],
-      },
-      {
-        start: 2.65,
-        end: 5.80,
-        transDur: 0.70,
-        posStart: [-4.5, 1.82, 3.05],
-        posEnd: [-4.15, 1.82, 3.05],
-        lookStart: [-4.5, 1.24, 0.0],
-        lookEnd: [-4.5, 1.24, 0.0],
-      },
-      {
-        start: 5.80,
-        end: 9.10,
-        transDur: 1.00,
-        posStart: [4.0, 3.10, 6.25],
-        posEnd: [3.65, 3.10, 6.25],
-        lookStart: [4.0, 1.48, 0.0],
-        lookEnd: [4.0, 1.48, 0.0],
-      },
-      {
-        start: 9.10,
-        end: 11.15,
-        transDur: 0.70,
-        posStart: [2.55, 1.92, 3.85],
-        posEnd: [2.85, 1.92, 3.85],
-        lookStart: [2.45, 1.44, 0.15],
-        lookEnd: [2.45, 1.44, 0.15],
-      },
-      {
-        start: 11.15,
-        end: 13.05,
-        transDur: 0.60,
-        posStart: [4.0, 1.92, 3.85],
-        posEnd: [4.30, 1.92, 3.85],
-        lookStart: [4.0, 1.44, 0.15],
-        lookEnd: [4.0, 1.44, 0.15],
-      },
-      {
-        start: 13.05,
-        end: 14.85,
-        transDur: 0.60,
-        posStart: [5.35, 1.92, 3.85],
-        posEnd: [5.55, 1.92, 3.85],
-        lookStart: [5.45, 1.44, 0.15],
-        lookEnd: [5.45, 1.44, 0.15],
-      },
-      {
-        start: 14.85,
-        end: 16.4,
-        transDur: 0.75,
-        posStart: [4.0, 2.38, 5.15],
-        posEnd: [4.25, 2.38, 5.15],
-        lookStart: [4.0, 1.46, 0.0],
-        lookEnd: [4.0, 1.46, 0.0],
-      },
-    ]);
-  };
-
-  return { scene, camera, update };
-}
-
-// ============================================================================
-// SCENE 6 (39.0s - 60.0s): ROUND CITY OF BAGHDAD (MADINAT AL-SALAM) REPLICA
+// WORLD 3 (22.6s - 60.0s, localTime 0.0s - 37.4s):
+// UNIFIED BAGHDAD WORLD — OPEN-FRONTED PALACE CHAMBERS -> ROUND CITY PULL-OUT
 // ============================================================================
 function createPointedAbbasidDomeGeometry(
   baseRadius: number,
@@ -1690,7 +1362,7 @@ function createPalmRosetteGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-export function createBaghdadCityFlythroughScene(): SceneController {
+export function createUnifiedBaghdadWorld(): SceneController {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xe6d4b5, 0.0019);
 
@@ -1707,7 +1379,7 @@ export function createBaghdadCityFlythroughScene(): SceneController {
 
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.2, 700);
 
-  const hemi = new THREE.HemisphereLight(0xfff8ea, 0x8f7454, 1.2);
+  const hemi = new THREE.HemisphereLight(0xfff8ea, 0x8f7454, 1.25);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d0, 1.55);
   sun.position.set(58, 70, 44);
@@ -1721,6 +1393,14 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   sun.shadow.camera.far = 230;
   sun.shadow.bias = -0.0005;
   scene.add(sun);
+
+  // Warm interior lights inside twin-bay Central Palace ground floor (Chamber A & Chamber B)
+  const roomLightA = new THREE.PointLight(0xffdfaa, 4.2, 14, 1.2);
+  roomLightA.position.set(-4.0, 3.8, -2.5);
+  scene.add(roomLightA);
+  const roomLightB = new THREE.PointLight(0xffdfaa, 4.2, 14, 1.2);
+  roomLightB.position.set(4.0, 3.8, -2.5);
+  scene.add(roomLightB);
 
   // 1. Mesopotamian Alluvial Plain & Irrigated Field Patches
   const plain = new THREE.Mesh(
@@ -2123,10 +1803,10 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   oasisFloor.receiveShadow = true;
   scene.add(oasisFloor);
 
-  // ~260 Instanced Date Palms outside Central Palace Plaza (r = 12.2 .. 26.8)
+  // ~245 Instanced Date Palms cleanly outside expanded 20x19 Central Plaza (r = 14.8 .. 26.8)
   const palmPositions: { x: number; z: number; h: number; leanX: number; leanZ: number }[] = [];
-  for (let i = 0; i < 420 && palmPositions.length < 260; i++) {
-    const r = 12.2 + Math.sqrt(rand()) * 14.5;
+  for (let i = 0; i < 420 && palmPositions.length < 245; i++) {
+    const r = 14.8 + Math.sqrt(rand()) * 11.9;
     const theta = rand() * Math.PI * 2;
     const px = r * Math.cos(theta);
     const pz = r * Math.sin(theta);
@@ -2186,16 +1866,16 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
   scene.add(trunkInst, crownInst);
 
-  // ~100 Low Rounded Olive Bushes tucked among palms
+  // ~95 Low Rounded Olive Bushes tucked among palms
   const shrubInst = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.65, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0x467335, roughness: 0.88 }),
-    100
+    95
   );
   shrubInst.castShadow = true;
   let sIdx = 0;
-  for (let i = 0; i < 160 && sIdx < 100; i++) {
-    const r = 12.6 + rand() * 13.8;
+  for (let i = 0; i < 160 && sIdx < 95; i++) {
+    const r = 15.0 + rand() * 11.4;
     const theta = rand() * Math.PI * 2;
     const sx = r * Math.cos(theta);
     const sz = r * Math.sin(theta);
@@ -2212,74 +1892,129 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   shrubInst.count = sIdx;
   scene.add(shrubInst);
 
-  // 9. Central Palace of the Golden Gate & Iconic Turquoise-Domed Bayt al-Hikmah
+  // 9. EXPANDED PLAZA + OPEN-FRONTED TWIN-BAY CENTRAL PALACE (CHAMBER A & CHAMBER B)
+  const plazaY = 0.28;
   const plazaPlatform = new THREE.Mesh(
-    new THREE.BoxGeometry(14.5, 0.28, 14.5),
-    new THREE.MeshStandardMaterial({ map: createCourtyardTileTexture(5, 5), roughness: 0.85 })
+    new THREE.BoxGeometry(20.0, 0.28, 19.0),
+    new THREE.MeshStandardMaterial({ map: createCourtyardTileTexture(7, 7), roughness: 0.85 })
   );
-  plazaPlatform.position.set(0, 0.14, 0);
+  plazaPlatform.position.set(0, 0.14, 1.2);
   plazaPlatform.receiveShadow = true;
   addEdgeLines(plazaPlatform, 30, 0x7a5c3a);
   scene.add(plazaPlatform);
 
   const palacePlasterMat = new THREE.MeshStandardMaterial({ color: 0xf6ebd8, roughness: 0.78 });
-  const palaceHall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.8, 6.4), palacePlasterMat);
-  palaceHall.position.set(0, 2.18, -3.0);
-  palaceHall.castShadow = true;
-  palaceHall.receiveShadow = true;
-  addInkOutline(palaceHall, 1.012);
-  scene.add(palaceHall);
+  const crimsonColMat = new THREE.MeshStandardMaterial({ color: 0xa31f1f, roughness: 0.52 });
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#754a26', 'rgba(35, 18, 8, 0.55)', 3, 4),
+    roughness: 0.82,
+  });
 
-  const palaceCornice = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.34, 6.8), goldMat);
-  palaceCornice.position.set(0, 4.12, -3.0);
+  // Back wall, left/right outer walls, and partial center dividing wall
+  const pBackWall = new THREE.Mesh(new THREE.BoxGeometry(16.4, 4.6, 0.4), palacePlasterMat);
+  pBackWall.position.set(0, plazaY + 2.3, -6.8);
+  pBackWall.receiveShadow = true;
+  addEdgeLines(pBackWall, 30, 0x7a5c3a);
+  scene.add(pBackWall);
+
+  const pBackDado = new THREE.Mesh(new THREE.BoxGeometry(16.4, 1.05, 0.44), crimsonColMat);
+  pBackDado.position.set(0, plazaY + 0.525, -6.78);
+  scene.add(pBackDado);
+
+  for (const sx of [-8.0, 8.0]) {
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.6, 6.4), palacePlasterMat);
+    sw.position.set(sx, plazaY + 2.3, -3.6);
+    sw.castShadow = true;
+    sw.receiveShadow = true;
+    addEdgeLines(sw, 30, 0x7a5c3a);
+    scene.add(sw);
+
+    const sDado = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 6.4), crimsonColMat);
+    sDado.position.set(sx, plazaY + 0.525, -3.6);
+    scene.add(sDado);
+  }
+
+  const pDivider = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.6, 4.2), palacePlasterMat);
+  pDivider.position.set(0, plazaY + 2.3, -4.7);
+  pDivider.receiveShadow = true;
+  scene.add(pDivider);
+
+  const pDivDado = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.05, 4.2), crimsonColMat);
+  pDivDado.position.set(0, plazaY + 0.525, -4.7);
+  scene.add(pDivDado);
+
+  // Interior Mashrabiya Lattice Windows + Hanging Crimson Wall Banners at z = -6.56
+  const winMat = new THREE.MeshBasicMaterial({ map: createLatticeWindowTexture() });
+  for (const wx of [-5.8, -2.0, 1.8, 6.2]) {
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 2.3, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.8 })
+    );
+    frame.position.set(wx, plazaY + 2.55, -6.56);
+    scene.add(frame);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 2.1), winMat);
+    pane.position.set(wx, plazaY + 2.55, -6.49);
+    scene.add(pane);
+  }
+  for (let i = 0; i < 2; i++) {
+    const bx = i === 0 ? -3.9 : 4.0;
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 2.0),
+      new THREE.MeshStandardMaterial({
+        map: createWallBannerTexture(i === 0 ? 'crest' : 'script'),
+        roughness: 0.72,
+      })
+    );
+    banner.position.set(bx, plazaY + 2.75, -6.54);
+    addEdgeLines(banner, 30);
+    scene.add(banner);
+  }
+
+  // Open Front Colonnade (x = -7.8, 0.0, +7.8 at z = -0.45) + Top Fascia Beam
+  for (const cx of [-7.8, 0.0, 7.8]) {
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.4, 18), palacePlasterMat);
+    plinth.position.set(cx, plazaY + 0.2, -0.45);
+    addInkOutline(plinth, 1.03);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 3.45, 20), crimsonColMat);
+    shaft.position.set(cx, plazaY + 2.12, -0.45);
+    shaft.castShadow = true;
+    addInkOutline(shaft, 1.022);
+    scene.add(plinth, shaft);
+  }
+  const frontFascia = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.85, 0.55), palacePlasterMat);
+  frontFascia.position.set(0, plazaY + 4.02, -0.45);
+  addEdgeLines(frontFascia, 30, 0x7a5c3a);
+  scene.add(frontFascia);
+
+  // Roof Slab + Gold Cornice + White Drum + Iconic Turquoise Dome + Gold Finial
+  const palaceRoof = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.36, 6.8), palacePlasterMat);
+  palaceRoof.position.set(0, plazaY + 4.58, -3.5);
+  palaceRoof.castShadow = false;
+  palaceRoof.receiveShadow = true;
+  addEdgeLines(palaceRoof, 30, 0x7a5c3a);
+  scene.add(palaceRoof);
+
+  const palaceCornice = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.34, 7.2), goldMat);
+  palaceCornice.position.set(0, plazaY + 4.78, -3.5);
   scene.add(palaceCornice);
 
-  // Front & Side Arched Colonnade Recesses on Central Palace
-  for (const ax of [-2.8, 0, 2.8]) {
-    const h = ax === 0 ? 2.4 : 1.95;
-    const w = ax === 0 ? 1.85 : 1.15;
-    const arch = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.28), darkPortalMat);
-    arch.position.set(ax, 0.28 + h * 0.5, 0.24);
-    const archTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(w * 0.5, w * 0.5, 0.28, 16),
-      darkPortalMat
-    );
-    archTop.rotation.x = Math.PI / 2;
-    archTop.position.set(ax, 0.28 + h, 0.24);
-    scene.add(arch, archTop);
-  }
-  for (const side of [-1, 1]) {
-    for (const sz of [-4.2, -1.8]) {
-      const sArch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.8, 1.15), darkPortalMat);
-      sArch.position.set(side * 4.84, 1.18, sz);
-      const sTop = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.575, 0.575, 0.28, 14),
-        darkPortalMat
-      );
-      sTop.rotation.z = Math.PI / 2;
-      sTop.position.set(side * 4.84, 2.08, sz);
-      scene.add(sArch, sTop);
-    }
-  }
-
-  // Two Smaller Warm-Sandstone Auxiliary Wings Flanking the Palace (Reference Image detail)
-  const wingRight = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.75, 4.4), towerMat);
-  wingRight.position.set(6.2, 1.65, -2.6);
+  // Flanking Sandstone Annex Wings
+  const wingRight = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.9, 4.6), towerMat);
+  wingRight.position.set(9.4, plazaY + 1.45, -3.6);
   wingRight.castShadow = true;
   wingRight.receiveShadow = true;
   addInkOutline(wingRight, 1.018);
   scene.add(wingRight);
 
-  const wingLeftRear = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.35, 3.2), towerMat);
-  wingLeftRear.position.set(-5.9, 1.45, -4.4);
+  const wingLeftRear = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 3.6), towerMat);
+  wingLeftRear.position.set(-9.2, plazaY + 1.25, -4.4);
   wingLeftRear.castShadow = true;
   wingLeftRear.receiveShadow = true;
   addInkOutline(wingLeftRear, 1.018);
   scene.add(wingLeftRear);
 
-  // Tall Turquoise-Cyan Pointed Abbasid Dome + White Stone Drum + Gold Finial
-  const palaceDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 1.1, 24), palacePlasterMat);
-  palaceDrum.position.set(0, 4.78, -3.0);
+  const palaceDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 1.2, 24), palacePlasterMat);
+  palaceDrum.position.set(0, plazaY + 5.38, -3.5);
   addInkOutline(palaceDrum, 1.02);
   scene.add(palaceDrum);
 
@@ -2291,33 +2026,171 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     metalness: 0.28,
   });
   const centralDome = new THREE.Mesh(
-    createPointedAbbasidDomeGeometry(2.35, 3.65, 28),
+    createPointedAbbasidDomeGeometry(2.9, 4.3, 28),
     turquoiseDomeMat
   );
-  centralDome.position.set(0, 5.28, -3.0);
+  centralDome.position.set(0, plazaY + 5.95, -3.5);
   centralDome.castShadow = true;
   addInkOutline(centralDome, 1.022);
   scene.add(centralDome);
 
-  const centralSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.6, 10), goldMat);
-  centralSpire.position.set(0, 9.55, -3.0);
+  const centralSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.75, 10), goldMat);
+  centralSpire.position.set(0, plazaY + 10.9, -3.5);
   scene.add(centralSpire);
 
-  // 10. Interactive Courtyard Scholars & Props on Raised Palace Plaza (y = 0.28)
-  const plazaY = 0.28;
+  // ---- CHAMBER A INSIDE PALACE (x = -4.0, z = -3.4): COLLECTOR RECEPTION ----
+  const rugA = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 4.0),
+    new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
+  );
+  rugA.rotation.x = -Math.PI / 2;
+  rugA.position.set(-4.0, plazaY + 0.01, -3.3);
+  scene.add(rugA);
 
+  const benchA = createTableWithLegs(2.1, 0.45, 0.72, woodMat);
+  benchA.position.set(-5.6, plazaY, -5.6);
+  scene.add(benchA);
+
+  const inspectTable = createTableWithLegs(2.1, 0.8, 1.3, woodMat);
+  inspectTable.position.set(-4.0, plazaY, -3.4);
+  scene.add(inspectTable);
+
+  const tatteredScroll = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 1.12),
+    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(true), roughness: 0.85 })
+  );
+  tatteredScroll.rotation.x = -Math.PI / 2;
+  tatteredScroll.position.set(-4.0, plazaY + 0.806, -3.4);
+  scene.add(tatteredScroll);
+
+  const gapOverlay = new THREE.Group();
+  gapOverlay.position.set(-4.0, plazaY + 1.02, -3.4);
+  const gapGeo = new THREE.BoxGeometry(0.84, 0.06, 0.34);
+  gapOverlay.add(
+    new THREE.Mesh(
+      gapGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, depthWrite: false })
+    ),
+    new THREE.LineSegments(new THREE.EdgesGeometry(gapGeo), new THREE.LineBasicMaterial({ color: 0x38bdf8 }))
+  );
+  const qMarkA = createQuestionMarkMesh(0xfacc15);
+  qMarkA.scale.setScalar(0.72);
+  qMarkA.position.set(0, 0.32, 0);
+  gapOverlay.add(qMarkA);
+  scene.add(gapOverlay);
+
+  const hunainA = new BeanCharacter({
+    armor: 'byzantineBlue',
+    headgear: 'turban',
+    expression: 'focused',
+  });
+  hunainA.root.position.set(-5.68, plazaY, -3.28);
+  hunainA.root.rotation.y = Math.PI * 0.36;
+  scene.add(hunainA.root);
+
+  const collector = new BeanCharacter({
+    armor: 'enemyGreen',
+    headgear: 'turban',
+    expression: 'talking',
+  });
+  collector.root.position.set(-2.32, plazaY, -3.28);
+  collector.root.rotation.y = -Math.PI * 0.36;
+  scene.add(collector.root);
+
+  // ---- CHAMBER B INSIDE PALACE (x = +4.0, z = -3.4): ARCHIVE DESK & 3 CARDS ----
+  const rugB = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 4.2),
+    new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
+  );
+  rugB.rotation.x = -Math.PI / 2;
+  rugB.position.set(4.0, plazaY + 0.01, -3.5);
+  scene.add(rugB);
+
+  const shelfB = createBookshelf(3.4, woodMat, 505, false);
+  shelfB.group.position.set(4.0, plazaY, -6.0);
+  scene.add(shelfB.group);
+
+  const ledgerDesk = createTableWithLegs(4.8, 0.78, 1.4, woodMat);
+  ledgerDesk.position.set(4.0, plazaY, -3.4);
+  scene.add(ledgerDesk);
+
+  const stoolB = createWoodenStool(woodMat, 0.42);
+  stoolB.position.set(4.0, plazaY, -4.65);
+  scene.add(stoolB);
+
+  const hunainB = new BeanCharacter({
+    armor: 'byzantineBlue',
+    headgear: 'turban',
+    expression: 'focused',
+  });
+  hunainB.root.position.set(4.0, plazaY - 0.02, -4.65);
+  scene.add(hunainB.root);
+
+  const penB = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.007, 0.34, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.7 })
+  );
+  penB.position.set(0, -0.28, 0.12);
+  penB.rotation.x = Math.PI * 0.28;
+  addInkOutline(penB, 1.08);
+  hunainB.rightElbow.add(penB);
+
+  const ledgerScroll = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.8),
+    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.85 })
+  );
+  ledgerScroll.rotation.x = -Math.PI / 2;
+  ledgerScroll.position.set(4.0, plazaY + 0.786, -3.55);
+  scene.add(ledgerScroll);
+
+  const cardSpecs = [
+    { num: '01', title: 'PENERJEMAH', sub: 'Siapa penerjemahnya', accent: '#38BDF8', x: 2.4, start: 9.5 },
+    { num: '02', title: 'PEMESAN', sub: 'Siapa pembiayanya', accent: '#F59E0B', x: 4.0, start: 11.5 },
+    { num: '03', title: 'NASKAH LANGKA', sub: 'Mana yang sulit dicari', accent: '#EF4444', x: 5.6, start: 13.4 },
+  ];
+  const cardGroups: THREE.Group[] = [];
+  for (const spec of cardSpecs) {
+    const cg = new THREE.Group();
+    cg.position.set(spec.x, plazaY + 0.78, -3.02);
+    cg.rotation.y = spec.x < 4.0 ? 0.14 : spec.x > 4.0 ? -0.14 : 0;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.26), goldMat);
+    stand.position.y = 0.04;
+    addInkOutline(stand, 1.04);
+    cg.add(stand);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.28, 0.08), goldMat);
+    frame.position.y = 0.7;
+    frame.castShadow = true;
+    addInkOutline(frame, 1.03);
+    cg.add(frame);
+
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.88, 1.16),
+      new THREE.MeshBasicMaterial({
+        map: createRoadmapCardTexture(spec.num, spec.title, spec.sub, spec.accent),
+      })
+    );
+    face.position.set(0, 0.7, 0.045);
+    cg.add(face);
+
+    scene.add(cg);
+    cardGroups.push(cg);
+  }
+
+  // 10. COURTYARD PROPS & 8 INTERACTIVE BEAN SCHOLARS (z = +3.6 .. +8.4, CLEAR OF CHAMBERS!)
   const heroCodex = createBookMesh(1.05, 0.22, 1.38, 0x8b261d, true);
-  heroCodex.position.set(0, 2.9, 1.4);
+  heroCodex.position.set(0, 3.2, 3.4);
   scene.add(heroCodex);
 
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 1.05, 20), towerMat);
-  pedestal.position.set(0, plazaY + 0.525, 3.8);
+  pedestal.position.set(0, plazaY + 0.525, 5.8);
   pedestal.castShadow = true;
   addInkOutline(pedestal, 1.03);
   scene.add(pedestal);
 
   const armillary = new THREE.Group();
-  armillary.position.set(0, plazaY + 1.85, 3.8);
+  armillary.position.set(0, plazaY + 1.85, 5.8);
   const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.04, 12, 32), goldMat);
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.036, 12, 32), goldMat);
   ring2.rotation.y = Math.PI / 3;
@@ -2326,72 +2199,115 @@ export function createBaghdadCityFlythroughScene(): SceneController {
   armillary.add(ring1, ring2, ring3, new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), goldMat));
   scene.add(armillary);
 
-  const plazaTable = createTableWithLegs(
-    2.1,
-    0.78,
-    1.15,
-    new THREE.MeshStandardMaterial({ map: createWoodPlankTexture(), roughness: 0.8 })
-  );
-  plazaTable.position.set(-3.4, plazaY, 3.8);
+  const plazaTable = createTableWithLegs(2.1, 0.78, 1.15, woodMat);
+  plazaTable.position.set(-4.0, plazaY, 6.2);
   scene.add(plazaTable);
 
   const tableBook = createBookMesh(0.48, 0.12, 0.36, 0x8b261d, true);
-  tableBook.position.set(-3.4, plazaY + 0.84, 3.8);
+  tableBook.position.set(-4.0, plazaY + 0.84, 6.2);
   scene.add(tableBook);
 
-  // 8 Zero-Clipping Interactive Bean Scholars on Plaza (strict clearance >= 0.56m from props)
-  const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
-  hunain.root.position.set(4.8, plazaY, 5.1);
-  scene.add(hunain.root);
+  const hunainPlaza = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  hunainPlaza.root.position.set(4.8, plazaY, 7.1);
+  scene.add(hunainPlaza.root);
 
   const scholarA = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'talking' });
-  scholarA.root.position.set(-5.05, plazaY, 3.8);
+  scholarA.root.position.set(-5.65, plazaY, 6.2);
   scholarA.root.rotation.y = Math.PI * 0.48;
   scene.add(scholarA.root);
 
   const scholarB = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
-  scholarB.root.position.set(-1.75, plazaY, 3.8);
+  scholarB.root.position.set(-2.35, plazaY, 6.2);
   scholarB.root.rotation.y = -Math.PI * 0.48;
   scene.add(scholarB.root);
 
   const astronomer = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
-  astronomer.root.position.set(1.5, plazaY, 2.95);
+  astronomer.root.position.set(1.5, plazaY, 5.0);
   astronomer.root.rotation.y = -0.75;
   scene.add(astronomer.root);
 
   const astrolabePeer = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
-  astrolabePeer.root.position.set(1.85, plazaY, 4.45);
+  astrolabePeer.root.position.set(1.85, plazaY, 6.5);
   astrolabePeer.root.rotation.y = -2.3;
   scene.add(astrolabePeer.root);
 
   const walker1 = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'neutral' });
-  walker1.root.position.set(-5.2, plazaY, 6.2);
+  walker1.root.position.set(-5.2, plazaY, 8.3);
   scene.add(walker1.root);
 
   const walker2 = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'talking' });
-  walker2.root.position.set(3.2, plazaY, 1.6);
+  walker2.root.position.set(3.2, plazaY, 3.6);
   walker2.root.rotation.y = -0.55;
   scene.add(walker2.root);
 
   const greeter = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'neutral' });
-  greeter.root.position.set(2.3, plazaY, 5.95);
+  greeter.root.position.set(2.3, plazaY, 7.9);
   greeter.root.rotation.y = 1.25;
   scene.add(greeter.root);
+
+  let exprH: 'focused' | 'worried' = 'focused';
+  let exprC: 'talking' | 'confused' = 'talking';
 
   const update = (t: number) => {
     waterNormal.offset.set(t * 0.015, t * 0.01);
 
+    // 1. Interior Chamber A acting
+    if (t < 3.4) {
+      if (exprH !== 'focused') {
+        hunainA.setExpression('focused');
+        exprH = 'focused';
+      }
+      if (exprC !== 'talking') {
+        collector.setExpression('talking');
+        exprC = 'talking';
+      }
+      hunainA.setInspectLean(t, 0.2);
+      collector.setExplain(t, 1.2);
+    } else {
+      if (exprH !== 'worried') {
+        hunainA.setExpression('worried');
+        exprH = 'worried';
+      }
+      if (exprC !== 'confused') {
+        collector.setExpression('confused');
+        exprC = 'confused';
+      }
+      if (t < 4.9) hunainA.setPoint(t, 1, 0.2);
+      else hunainA.setThrowHandsUp(t, 0.4);
+      collector.setShrug(t, 1.2);
+    }
+
+    const qPop = springOut(t, 3.4, 0.45) * (1 - THREE.MathUtils.smoothstep(t, 16.4, 17.0));
+    gapOverlay.visible = qPop > 0.02;
+    gapOverlay.scale.setScalar(Math.max(0.001, qPop));
+    qMarkA.rotation.y = t * 2.0;
+    qMarkA.position.y = 0.32 + Math.sin(t * 3.5) * 0.05;
+
+    // 2. Interior Chamber B seated scribe + 3 rising gold cards (shrink cleanly as we exit skyward!)
+    hunainB.setSitWrite(t, 0.6);
+    if (t > 9.4) {
+      hunainB.headGroup.rotation.y = Math.sin(t * 1.4) * 0.22;
+    }
+    const cardExit = 1 - THREE.MathUtils.smoothstep(t, 16.4, 17.1);
+    cardGroups.forEach((cg, idx) => {
+      const s = springOut(t, cardSpecs[idx].start, 0.45) * cardExit;
+      cg.visible = s > 0.01;
+      cg.scale.set(1, Math.max(0.001, s), 1);
+    });
+
+    // 3. Courtyard Hero Codex, Armillary Sphere & 8 Bean Scholars
     heroCodex.rotation.y = t * 0.85;
     heroCodex.rotation.x = 0.25;
-    heroCodex.position.y = 2.9 + Math.sin(t * 2.4) * 0.14;
+    heroCodex.position.y = 3.2 + Math.sin(t * 2.4) * 0.14;
 
     ring1.rotation.y = t * 0.55;
     ring2.rotation.x = t * 0.75;
     ring3.rotation.z = t * 0.95;
 
-    hunain.setWalkLook(t, Math.sin(t * 2.0) * 0.22, 0, 5.4);
-    hunain.root.position.x = 4.8 - Math.min(1.2, t * 0.06);
-    hunain.root.rotation.y = -Math.PI * 0.45;
+    const plazaWalkT = Math.max(0, t - 20.0);
+    hunainPlaza.setWalkLook(t, Math.sin(t * 2.0) * 0.22, 0, 5.4);
+    hunainPlaza.root.position.x = 4.8 - Math.min(1.2, plazaWalkT * 0.08);
+    hunainPlaza.root.rotation.y = -Math.PI * 0.45;
 
     greeter.setExplain(t, 0.3);
     scholarA.setPoint(t, 1, 0.2);
@@ -2400,58 +2316,124 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     astrolabePeer.setTalk(t, 1.8);
 
     walker1.setWalkLook(t, Math.sin(t * 1.8) * 0.25, 0, 4.8);
-    walker1.root.position.x = -5.2 + Math.min(2.6, t * 0.12);
+    walker1.root.position.x = -5.2 + Math.min(2.6, plazaWalkT * 0.14);
     walker1.root.rotation.y = Math.PI * 0.45;
     walker2.setTalk(t, 0.9);
 
+    // 4. CONTINUOUS 37.4s ZERO-CUT FAST-BEAT CAMERA:
+    //    Chamber A -> Chamber B -> 3 Cards -> EPIC SKYWARD PULL-OUT TO ROUND CITY -> COURTYARD FLY-IN!
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 3.40,
+        end: 2.65,
         transDur: 0,
+        posStart: [-4.0, 2.55, 1.95],
+        posEnd: [-3.65, 2.55, 1.95],
+        lookStart: [-4.0, 1.55, -3.4],
+        lookEnd: [-4.0, 1.55, -3.4],
+      },
+      {
+        start: 2.65,
+        end: 5.8,
+        transDur: 0.7,
+        posStart: [-4.0, 1.85, 0.05],
+        posEnd: [-3.7, 1.85, 0.05],
+        lookStart: [-4.0, 1.48, -3.4],
+        lookEnd: [-4.0, 1.48, -3.4],
+      },
+      {
+        start: 5.8,
+        end: 9.1,
+        transDur: 0.95,
+        posStart: [4.0, 2.75, 2.45],
+        posEnd: [3.65, 2.75, 2.45],
+        lookStart: [4.0, 1.65, -3.4],
+        lookEnd: [4.0, 1.65, -3.4],
+      },
+      {
+        start: 9.1,
+        end: 11.15,
+        transDur: 0.65,
+        posStart: [2.45, 1.98, 0.45],
+        posEnd: [2.75, 1.98, 0.45],
+        lookStart: [2.4, 1.65, -3.15],
+        lookEnd: [2.4, 1.65, -3.15],
+      },
+      {
+        start: 11.15,
+        end: 13.05,
+        transDur: 0.6,
+        posStart: [4.0, 1.98, 0.45],
+        posEnd: [4.28, 1.98, 0.45],
+        lookStart: [4.0, 1.65, -3.15],
+        lookEnd: [4.0, 1.65, -3.15],
+      },
+      {
+        start: 13.05,
+        end: 14.85,
+        transDur: 0.6,
+        posStart: [5.45, 1.98, 0.45],
+        posEnd: [5.65, 1.98, 0.45],
+        lookStart: [5.5, 1.65, -3.15],
+        lookEnd: [5.5, 1.65, -3.15],
+      },
+      {
+        start: 14.85,
+        end: 16.25,
+        transDur: 0.7,
+        posStart: [4.0, 2.38, 1.85],
+        posEnd: [4.15, 2.38, 1.85],
+        lookStart: [4.0, 1.65, -3.2],
+        lookEnd: [4.0, 1.65, -3.2],
+      },
+      {
+        start: 16.25,
+        end: 20.2,
+        transDur: 1.4,
+        arcLiftY: 14.0,
         posStart: [0.0, 54.0, 106.0],
         posEnd: [2.8, 54.0, 106.0],
         lookStart: [0.0, 1.5, -9.0],
         lookEnd: [0.0, 1.5, -9.0],
       },
       {
-        start: 3.40,
-        end: 7.60,
+        start: 20.2,
+        end: 24.2,
         transDur: 1.05,
         arcLiftY: 2.5,
-        posStart: [-14.0, 17.5, 34.0],
-        posEnd: [-8.5, 17.5, 34.0],
-        lookStart: [0.0, 3.0, -2.5],
-        lookEnd: [0.0, 3.0, -2.5],
+        posStart: [-14.5, 18.0, 35.0],
+        posEnd: [-9.0, 18.0, 35.0],
+        lookStart: [0.0, 3.0, -1.5],
+        lookEnd: [0.0, 3.0, -1.5],
       },
       {
-        start: 7.60,
-        end: 11.80,
+        start: 24.2,
+        end: 28.3,
         transDur: 1.05,
-        arcLiftY: 3.2,
-        posStart: [0.4, 3.9, 11.6],
-        posEnd: [-2.0, 3.9, 11.2],
-        lookStart: [0.0, 2.35, 1.4],
-        lookEnd: [-1.0, 2.35, 1.4],
+        arcLiftY: 3.5,
+        posStart: [0.4, 4.1, 14.2],
+        posEnd: [-2.0, 4.1, 13.8],
+        lookStart: [0.0, 2.4, 4.0],
+        lookEnd: [-1.0, 2.4, 4.0],
       },
       {
-        start: 11.80,
-        end: 15.80,
+        start: 28.3,
+        end: 32.2,
         transDur: 0.85,
-        posStart: [3.2, 3.2, 10.6],
-        posEnd: [1.8, 3.4, 11.0],
-        lookStart: [1.6, 1.9, 3.4],
-        lookEnd: [0.8, 2.1, 2.2],
+        posStart: [3.6, 3.3, 13.0],
+        posEnd: [2.0, 3.5, 13.4],
+        lookStart: [1.6, 2.0, 5.8],
+        lookEnd: [0.8, 2.2, 4.8],
       },
       {
-        start: 15.80,
-        end: 21.0,
+        start: 32.2,
+        end: 37.4,
         transDur: 1.05,
-        arcLiftY: 1.8,
-        posStart: [-1.6, 6.8, 16.2],
-        posEnd: [1.6, 6.8, 16.2],
-        lookStart: [0.0, 2.8, -1.2],
-        lookEnd: [0.0, 2.8, -1.2],
+        arcLiftY: 2.0,
+        posStart: [-1.8, 7.6, 19.6],
+        posEnd: [1.8, 7.6, 19.6],
+        lookStart: [0.0, 3.0, 0.2],
+        lookEnd: [0.0, 3.0, 0.2],
       },
     ]);
   };
