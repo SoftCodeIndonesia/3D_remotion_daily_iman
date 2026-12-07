@@ -13,6 +13,7 @@ import {
   createPhoneScreenTexture,
   createRoadmapCardTexture,
   createScrollTextTexture,
+  createSpeechBubbleTexture,
   getSatelliteMapTexture,
 } from './extraTextures';
 import {
@@ -22,11 +23,14 @@ import {
   buildAbbasidHallRoom,
   buildRoundCityBaghdadBase,
   createBookMesh,
+  createBookStackMesh,
   createBookshelf,
   createOilLamp,
+  createOpenBookMesh,
   createPointedAbbasidDomeGeometry,
   createQuestionMarkMesh,
   createRoundedTree,
+  createScrollMesh,
   createTableWithLegs,
   createWoodenStool,
   springOut,
@@ -867,54 +871,41 @@ export function createUnifiedBaghdadWorld(): SceneController {
   centralSpire.position.set(0, plazaY + 10.9, -3.5);
   scene.add(centralSpire);
 
-  // ---- CHAMBER A INSIDE PALACE (x = -4.0, z = -3.4) ----
+  // ---- CHAMBER A INSIDE PALACE (x = -4.0, z = -3.4) — LIBRARY DIALOGUE HALL ----
   const rugA = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.8, 4.0),
+    new THREE.PlaneGeometry(6.2, 4.4),
     new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
   );
   rugA.rotation.x = -Math.PI / 2;
   rugA.position.set(-4.0, plazaY + 0.01, -3.3);
   scene.add(rugA);
 
-  const benchA = createTableWithLegs(2.1, 0.45, 0.72, woodMat);
-  benchA.position.set(-5.6, plazaY, -5.6);
-  scene.add(benchA);
+  // Packed Library Bookshelves (between back windows + left interior wall) + Side Study Table
+  const shelfA1 = createBookshelf(2.05, woodMat, 301, false);
+  shelfA1.group.position.set(-3.9, plazaY, -6.15);
+  const shelfA2 = createBookshelf(3.2, woodMat, 302, false);
+  shelfA2.group.position.set(-7.38, plazaY, -3.5);
+  shelfA2.group.rotation.y = Math.PI / 2;
+  scene.add(shelfA1.group, shelfA2.group);
 
-  const inspectTable = createTableWithLegs(2.1, 0.8, 1.3, woodMat);
-  inspectTable.position.set(-4.0, plazaY, -3.4);
-  scene.add(inspectTable);
-
-  const tatteredScroll = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.92, 1.12),
-    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(true), roughness: 0.85 })
-  );
-  tatteredScroll.rotation.x = -Math.PI / 2;
-  tatteredScroll.position.set(-4.0, plazaY + 0.806, -3.4);
-  scene.add(tatteredScroll);
-
-  const gapOverlay = new THREE.Group();
-  gapOverlay.position.set(-4.0, plazaY + 1.02, -3.4);
-  const gapGeo = new THREE.BoxGeometry(0.84, 0.06, 0.34);
-  gapOverlay.add(
-    new THREE.Mesh(
-      gapGeo,
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, depthWrite: false })
-    ),
-    new THREE.LineSegments(new THREE.EdgesGeometry(gapGeo), new THREE.LineBasicMaterial({ color: 0x38bdf8 }))
-  );
-  const qMarkA = createQuestionMarkMesh(0xfacc15);
-  qMarkA.scale.setScalar(0.72);
-  qMarkA.position.set(0, 0.32, 0);
-  gapOverlay.add(qMarkA);
-  scene.add(gapOverlay);
+  const sideTableA = createTableWithLegs(1.35, 0.72, 0.85, woodMat);
+  sideTableA.position.set(-6.25, plazaY, -5.25);
+  scene.add(sideTableA);
+  const sideStackA = createBookStackMesh(3, 309);
+  sideStackA.position.set(-6.45, plazaY + 0.75, -5.25);
+  scene.add(sideStackA);
+  const lampA = createOilLamp(42);
+  lampA.group.position.set(-5.95, plazaY + 0.72, -5.25);
+  scene.add(lampA.group);
 
   const hunainA = new BeanCharacter({
     armor: 'byzantineBlue',
     headgear: 'turban',
     expression: 'focused',
   });
-  hunainA.root.position.set(-5.68, plazaY, -3.28);
-  hunainA.root.rotation.y = Math.PI * 0.36;
+  hunainA.root.position.set(-5.25, plazaY, -3.35);
+  hunainA.root.rotation.y = Math.PI * 0.46;
+  hunainA.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
   scene.add(hunainA.root);
 
   const collector = new BeanCharacter({
@@ -922,9 +913,28 @@ export function createUnifiedBaghdadWorld(): SceneController {
     headgear: 'turban',
     expression: 'talking',
   });
-  collector.root.position.set(-2.32, plazaY, -3.28);
-  collector.root.rotation.y = -Math.PI * 0.36;
+  collector.root.position.set(-0.9, plazaY, -2.55);
+  collector.root.rotation.y = -Math.PI * 0.46;
   scene.add(collector.root);
+
+  // Physical manuscript scroll carried across carpet & handed to Hunain
+  const handedScroll = createScrollMesh(0.48, 0.068);
+  handedScroll.rotation.y = Math.PI / 2;
+  handedScroll.position.set(-1.26, plazaY + 0.94, -2.55);
+  scene.add(handedScroll);
+
+  // Cartoon speech bubble right above Hunain asking "Apakah isinya lengkap?"
+  const speechBubble = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createSpeechBubbleTexture('Apakah isinya', 'lengkap?', '#B91C1C'),
+      transparent: true,
+      depthTest: false,
+    })
+  );
+  speechBubble.position.set(-4.52, plazaY + 2.38, -3.25);
+  speechBubble.scale.set(2.25, 0.94, 1);
+  speechBubble.visible = false;
+  scene.add(speechBubble);
 
   // ---- CHAMBER B INSIDE PALACE (x = +4.0, z = -3.4) ----
   const rugB = new THREE.Mesh(
@@ -1080,7 +1090,19 @@ export function createUnifiedBaghdadWorld(): SceneController {
   const update = (t: number) => {
     waterNormal.offset.set(t * 0.015, t * 0.01);
 
-    if (t < 3.4) {
+    lampA.update(t);
+
+    // Choreographed Walk -> Manuscript Handoff -> Speech Bubble Question (t = 0.0..6.0s)
+    const walkU = THREE.MathUtils.smoothstep(t, 0.0, 2.2);
+    const colX = THREE.MathUtils.lerp(-0.9, -3.55, walkU);
+    const colZ = THREE.MathUtils.lerp(-2.55, -3.35, walkU);
+    collector.root.position.set(colX, plazaY, colZ);
+    collector.root.rotation.y = -Math.PI * 0.46;
+
+    // Hide Hunain's idle reading book once the scroll arrives in his hands
+    hunainA.chestPropGroup.visible = t < 2.2;
+
+    if (t < 2.2) {
       if (exprH !== 'focused') {
         hunainA.setExpression('focused');
         exprH = 'focused';
@@ -1089,8 +1111,28 @@ export function createUnifiedBaghdadWorld(): SceneController {
         collector.setExpression('talking');
         exprC = 'talking';
       }
-      hunainA.setInspectLean(t, 0.2);
-      collector.setExplain(t, 1.2);
+      hunainA.setHoldRead(t, 0.2);
+      collector.setCarryWalk(t, 0.2, 5.2);
+      handedScroll.position.set(colX - 0.36, plazaY + 0.94, colZ);
+      handedScroll.rotation.set(0, Math.PI / 2, 0);
+    } else if (t < 3.4) {
+      if (exprH !== 'focused') {
+        hunainA.setExpression('focused');
+        exprH = 'focused';
+      }
+      if (exprC !== 'talking') {
+        collector.setExpression('talking');
+        exprC = 'talking';
+      }
+      const handU = THREE.MathUtils.smoothstep(t, 2.2, 3.3);
+      hunainA.setHandOver(t, 0.2);
+      collector.setHandOver(t, 0.4);
+      handedScroll.position.set(
+        THREE.MathUtils.lerp(-3.92, -4.86, handU),
+        plazaY + 0.95 + Math.sin(handU * Math.PI) * 0.08,
+        -3.35
+      );
+      handedScroll.rotation.set(0, Math.PI / 2, 0);
     } else {
       if (exprH !== 'worried') {
         hunainA.setExpression('worried');
@@ -1100,16 +1142,19 @@ export function createUnifiedBaghdadWorld(): SceneController {
         collector.setExpression('confused');
         exprC = 'confused';
       }
-      if (t < 4.9) hunainA.setPoint(t, 1, 0.2);
-      else hunainA.setThrowHandsUp(t, 0.4);
-      collector.setShrug(t, 1.2);
+      if (t < 4.0) {
+        hunainA.setHoldRead(t, 0.2);
+      } else {
+        hunainA.setPoint(t, 1, 0.2);
+      }
+      collector.setShrug(t, 0.8);
+      handedScroll.position.set(-4.88, plazaY + 0.92, -3.35);
+      handedScroll.rotation.set(0.18, Math.PI / 2, 0);
     }
 
-    const qPop = springOut(t, 3.4, 0.45) * (1 - THREE.MathUtils.smoothstep(t, 16.4, 17.0));
-    gapOverlay.visible = qPop > 0.02;
-    gapOverlay.scale.setScalar(Math.max(0.001, qPop));
-    qMarkA.rotation.y = t * 2.0;
-    qMarkA.position.y = 0.32 + Math.sin(t * 3.5) * 0.05;
+    const bPop = springOut(t, 3.85, 0.35) * (1 - THREE.MathUtils.smoothstep(t, 5.75, 6.0));
+    speechBubble.visible = bPop > 0.02;
+    speechBubble.scale.set(2.25 * bPop, 0.94 * bPop, 1);
 
     hunainB.setSitWrite(t, 0.6);
     if (t > 9.4) {
@@ -1149,24 +1194,33 @@ export function createUnifiedBaghdadWorld(): SceneController {
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 2.65,
+        end: 2.2,
         transDur: 0,
-        posStart: [-4.0, 2.55, 1.95],
-        posEnd: [-3.65, 2.55, 1.95],
-        lookStart: [-4.0, 1.55, -3.4],
-        lookEnd: [-4.0, 1.55, -3.4],
+        posStart: [-3.5, 2.35, 2.0],
+        posEnd: [-3.9, 2.15, 1.1],
+        lookStart: [-3.6, 1.3, -3.3],
+        lookEnd: [-4.2, 1.25, -3.35],
       },
       {
-        start: 2.65,
-        end: 5.8,
-        transDur: 0.7,
-        posStart: [-4.0, 1.85, 0.05],
-        posEnd: [-3.7, 1.85, 0.05],
-        lookStart: [-4.0, 1.48, -3.4],
-        lookEnd: [-4.0, 1.48, -3.4],
+        start: 2.2,
+        end: 3.7,
+        transDur: 0.55,
+        posStart: [-4.35, 1.85, 0.1],
+        posEnd: [-4.4, 1.82, -0.15],
+        lookStart: [-4.4, 1.15, -3.35],
+        lookEnd: [-4.4, 1.15, -3.35],
       },
       {
-        start: 5.8,
+        start: 3.7,
+        end: 6.0,
+        transDur: 0.5,
+        posStart: [-4.4, 1.95, 0.45],
+        posEnd: [-4.25, 2.0, 0.6],
+        lookStart: [-4.35, 1.58, -3.35],
+        lookEnd: [-4.35, 1.62, -3.35],
+      },
+      {
+        start: 6.0,
         end: 9.1,
         transDur: 0.95,
         posStart: [4.0, 2.75, 2.45],

@@ -122,14 +122,6 @@ export const ALL_HUD_CUES: HudCue[] = [
     topPx: 28,
   },
   {
-    id: 'satu-pertanyaan',
-    startFrame: 765,
-    endFrame: 852,
-    topText: 'SATU PERTANYAAN',
-    redBanner: 'APAKAH LENGKAP?',
-    topPx: 28,
-  },
-  {
     id: 'catatan-hunain',
     startFrame: 870,
     endFrame: 954,
