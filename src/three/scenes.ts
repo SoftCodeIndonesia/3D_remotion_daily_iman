@@ -2430,10 +2430,10 @@ export function createUnifiedBaghdadWorld(): SceneController {
         end: 37.4,
         transDur: 1.05,
         arcLiftY: 2.0,
-        posStart: [-1.8, 7.6, 19.6],
-        posEnd: [1.8, 7.6, 19.6],
-        lookStart: [0.0, 3.0, 0.2],
-        lookEnd: [0.0, 3.0, 0.2],
+        posStart: [-1.8, 8.6, 22.8],
+        posEnd: [1.8, 8.6, 22.8],
+        lookStart: [0.0, 4.2, -1.0],
+        lookEnd: [0.0, 4.2, -1.0],
       },
     ]);
   };
