@@ -1007,7 +1007,7 @@ export function createForensicWorkbenchWorld(): SceneController {
     badScreen.visible = isMisordered;
     goodScreen.visible = !isMisordered;
     doc1.setHoldRead(t, 0.3);
-    if (isMisordered) doc2.setThrowHandsUp(t, 0.6);
+    if (isMisordered) doc2.setShrug(t, 0.6);
     else doc2.setHoldRead(t, 1.0);
 
     applyFastBeatCamera(camera, t, [

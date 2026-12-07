@@ -518,16 +518,23 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
   realityGroup.position.set(0, plazaY, -1.8);
   scene.add(realityGroup);
 
-  const modestPavilion = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.8, 5.6), towerMat);
-  modestPavilion.position.set(0, 1.9, -2.5);
+  const modestPavilion = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.8, 5.2), towerMat);
+  modestPavilion.position.set(0, 1.9, -3.4);
   addInkOutline(modestPavilion, 1.015);
+  const modestDoor = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 2.5, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e130b, roughness: 0.9 })
+  );
+  modestDoor.position.set(0, 1.25, -0.78);
+  const modestDoorTrim = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.75, 0.14), goldMat);
+  modestDoorTrim.position.set(0, 1.375, -0.82);
   const modestDome = new THREE.Mesh(
     createPointedAbbasidDomeGeometry(2.0, 2.9, 20),
     new THREE.MeshStandardMaterial({ color: 0x1ea3a8, roughness: 0.3 })
   );
-  modestDome.position.set(0, 3.8, -2.5);
+  modestDome.position.set(0, 3.8, -3.4);
   addInkOutline(modestDome, 1.02);
-  realityGroup.add(modestPavilion, modestDome);
+  realityGroup.add(modestPavilion, modestDoorTrim, modestDoor, modestDome);
 
   const histTable = createTableWithLegs(2.6, 0.8, 1.25, woodMat);
   histTable.position.set(0, 0, 2.6);
@@ -716,6 +723,11 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
       mythGroup.scale.setScalar(Math.max(0.01, shrink));
     }
 
+    // Historical Reality appears ONLY as Mythic Mega-Library dissolves (t >= 12.8s)
+    const realPop = springOut(t, 12.8, 0.85);
+    realityGroup.visible = t >= 12.8 && realPop > 0.01;
+    realityGroup.scale.setScalar(Math.max(0.01, realPop));
+
     // Historical Reality, ? badges, Ihsanoglu Ghost Hologram & Hunain Evidence Cards
     historian.setHoldRead(t, 0.3);
     hunainHist.setExplain(t, 0.5);
@@ -782,10 +794,10 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
         start: 7.6,
         end: 10.6,
         transDur: 0.7,
-        posStart: [0.5, 2.5, 4.2],
-        posEnd: [-1.2, 2.3, -2.5],
-        lookStart: [0.0, 1.5, -8.0],
-        lookEnd: [0.0, 1.4, -9.0],
+        posStart: [0.6, 2.8, 7.2],
+        posEnd: [-0.9, 2.6, 1.2],
+        lookStart: [0.0, 2.0, -7.0],
+        lookEnd: [0.0, 2.4, -9.5],
       },
       {
         start: 10.6,
@@ -1674,7 +1686,7 @@ export function createFinaleOneBookWorld(): SceneController {
   scene.add(hunainEnd.root);
 
   const futureKid = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'hairCap', expression: 'talking', castShadow: false });
-  futureKid.root.position.set(6.4, 0, 0.6);
+  futureKid.root.position.set(5.8, 0, 0.8);
   futureKid.root.rotation.y = -0.8;
   futureKid.chestPropGroup.add(createOpenBookMesh(0x991b1b));
   scene.add(futureKid.root);
