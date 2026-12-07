@@ -77,10 +77,10 @@ export function createSyriacRelayWorld(): SceneController {
     scene.add(book);
 
     const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.1, 1.25),
+      new THREE.PlaneGeometry(1.75, 1.05),
       new THREE.MeshBasicMaterial({ map: createLanguageEmblemTexture(st.title, st.sample, st.accent) })
     );
-    plaque.position.set(st.x, 2.75, -0.3);
+    plaque.position.set(st.x, 2.15, -0.55);
     addEdgeLines(plaque, 30);
     scene.add(plaque);
 
@@ -171,10 +171,10 @@ export function createSyriacRelayWorld(): SceneController {
         start: 6.2,
         end: 11.2,
         transDur: 0.85,
-        posStart: [2.2, 2.6, 5.6],
-        posEnd: [6.8, 2.45, 4.6],
-        lookStart: [2.2, 1.6, -0.2],
-        lookEnd: [6.2, 1.5, -0.2],
+        posStart: [2.2, 2.55, 6.0],
+        posEnd: [6.5, 2.55, 5.4],
+        lookStart: [2.2, 1.5, -0.2],
+        lookEnd: [6.2, 1.45, -0.2],
       },
       {
         start: 11.2,
@@ -433,7 +433,7 @@ export function createThreeTraditionsMapWorld(): SceneController {
   const origins = [
     { name: 'YUNANI', pos: toWorld(0.108, 0.538), color: 0x38bdf8 },
     { name: 'PERSIA', pos: toWorld(0.86, 0.33), color: 0xfacc15 },
-    { name: 'INDIA', pos: toWorld(0.92, 0.78), color: 0xf97316 },
+    { name: 'INDIA', pos: toWorld(0.84, 0.74), color: 0xf97316 },
   ];
 
   const routeGroups: THREE.Mesh[][] = [];
@@ -461,16 +461,16 @@ export function createThreeTraditionsMapWorld(): SceneController {
     scene.add(pill);
   });
 
-  const baghdadPill = createMaharDistancePillSprite('BAGHDAD · BAHASA ARAB', 'km');
-  baghdadPill.position.set(baghdadPos.x, 2.2, baghdadPos.z - 0.8);
-  baghdadPill.scale.set(4.8, 1.15, 1);
+  const baghdadPill = createMaharDistancePillSprite('BAGHDAD', 'km');
+  baghdadPill.position.set(baghdadPos.x, 2.0, baghdadPos.z - 0.8);
+  baghdadPill.scale.set(3.2, 0.95, 1);
   scene.add(baghdadPill);
 
   const arabPlaque = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.2, 2.4),
+    new THREE.PlaneGeometry(3.6, 2.0),
     new THREE.MeshBasicMaterial({ map: createLanguageEmblemTexture('BAHASA ILMU', 'العربية', '#4ADE80') })
   );
-  arabPlaque.position.set(baghdadPos.x, 4.4, baghdadPos.z);
+  arabPlaque.position.set(baghdadPos.x, 2.6, baghdadPos.z + 2.2);
   scene.add(arabPlaque);
 
   const update = (t: number) => {
@@ -486,27 +486,27 @@ export function createThreeTraditionsMapWorld(): SceneController {
     const pPop = springOut(t, 8.2, 0.55);
     arabPlaque.visible = pPop > 0.02;
     arabPlaque.scale.setScalar(Math.max(0.01, pPop));
-    arabPlaque.position.y = 4.4 + Math.sin(t * 2.5) * 0.12;
+    arabPlaque.position.y = 2.6 + Math.sin(t * 2.5) * 0.1;
 
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
         end: 8.0,
         transDur: 0,
-        posStart: [6.0, 22.0, 22.0],
-        posEnd: [4.0, 22.0, 22.0],
-        lookStart: [3.0, 0.2, 1.0],
-        lookEnd: [3.0, 0.2, 1.0],
+        posStart: [4.5, 23.5, 25.0],
+        posEnd: [3.0, 23.5, 25.0],
+        lookStart: [2.5, 0.2, 1.5],
+        lookEnd: [2.5, 0.2, 1.5],
       },
       {
         start: 8.0,
         end: 15.5,
         transDur: 1.0,
         arcLiftY: 1.8,
-        posStart: [baghdadPos.x + 1.5, 12.2, baghdadPos.z + 14.5],
-        posEnd: [baghdadPos.x - 1.0, 12.2, baghdadPos.z + 14.5],
-        lookStart: [baghdadPos.x, 2.0, baghdadPos.z],
-        lookEnd: [baghdadPos.x, 2.0, baghdadPos.z],
+        posStart: [baghdadPos.x + 1.5, 13.5, baghdadPos.z + 17.5],
+        posEnd: [baghdadPos.x - 0.8, 13.5, baghdadPos.z + 17.5],
+        lookStart: [baghdadPos.x, 1.3, baghdadPos.z + 1.0],
+        lookEnd: [baghdadPos.x, 1.3, baghdadPos.z + 1.0],
       },
     ]);
   };
@@ -873,16 +873,19 @@ export function createLedgerAndBridgeWorld(): SceneController {
     return ch;
   });
 
-  // Glowing golden light arcs uniting all 4 eras
+  // Glowing golden light arcs uniting all 4 eras (anchored at chest/hand height)
   const bridgeArcs: THREE.Mesh[] = [];
   const arcMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.82 });
   for (const ch of actors) {
+    const cx = ch.root.position.x;
+    const cz = ch.root.position.z;
+    const dir = new THREE.Vector2(6.0 - cx, -cz).normalize();
     const c = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(ch.root.position.x, 1.35, ch.root.position.z),
-      new THREE.Vector3((ch.root.position.x + 6.0) * 0.5, 2.55, ch.root.position.z * 0.5),
-      new THREE.Vector3(6.0, 1.55, 0),
+      new THREE.Vector3(cx + dir.x * 0.35, 0.85, cz + dir.y * 0.35),
+      new THREE.Vector3((cx + 6.0) * 0.5, 1.95, cz * 0.5),
+      new THREE.Vector3(6.0, 1.48, 0),
     ]);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.045, 8, false), arcMat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.036, 8, false), arcMat);
     scene.add(tube);
     bridgeArcs.push(tube);
   }
@@ -915,10 +918,10 @@ export function createLedgerAndBridgeWorld(): SceneController {
         start: 14.0,
         end: 21.0,
         transDur: 1.0,
-        posStart: [4.8, 2.25, 4.2],
-        posEnd: [6.0, 2.4, 4.8],
-        lookStart: [5.4, 1.35, -0.4],
-        lookEnd: [6.0, 1.4, -0.3],
+        posStart: [5.0, 2.45, 5.4],
+        posEnd: [6.0, 2.5, 5.6],
+        lookStart: [6.0, 1.25, -0.3],
+        lookEnd: [6.0, 1.25, -0.3],
       },
       {
         start: 21.0,
