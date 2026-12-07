@@ -1,0 +1,905 @@
+import * as THREE from 'three';
+import { addEdgeLines, addInkOutline } from './outline';
+import { BeanCharacter } from './BeanCharacter';
+import { createWoodPlankTexture } from './textures';
+import {
+  createCarpetTexture,
+  createLanguageEmblemTexture,
+  createScrollTextTexture,
+  createStatusBoardTexture,
+  createTreatmentStepsTexture,
+} from './extraTextures';
+import {
+  SceneController,
+  addSkyDome,
+  applyFastBeatCamera,
+  buildAbbasidHallRoom,
+  createBookMesh,
+  createBookshelf,
+  createOilLamp,
+  createQuestionMarkMesh,
+  createScrollMesh,
+  createTableWithLegs,
+  createWoodenStool,
+  springOut,
+} from './sharedHelpers';
+
+// ============================================================================
+// CHAPTER 2 — WORLD A (0..26s, abs 59.2..85.2s): PATRONS, 3 LANGUAGES & GALEN
+// ============================================================================
+export function createPatronLanguageRomanWorld(): SceneController {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x523b2c, 0.014);
+  addSkyDome(scene, 'sunset');
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 300);
+
+  const hemi = new THREE.HemisphereLight(0xffe9c7, 0x3f2e22, 1.3);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffd296, 1.42);
+  sun.position.set(-4, 12, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+
+  buildAbbasidHallRoom(scene, {
+    width: 30,
+    depth: 14,
+    wallZ: -3.8,
+    columnXs: [-13.5, -4.5, 4.5, 13.5],
+    windowXs: [-9.0, 0.0, 9.0],
+  });
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#724724', 'rgba(35, 18, 8, 0.6)', 2, 3),
+    roughness: 0.82,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xeab308,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
+  const marbleMat = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.45 });
+
+  // ---- BAY 1 (x = -9.0): Caliph, Officials & Wealthy Patrons Commissioning Translations ----
+  const rug1 = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 4.4),
+    new THREE.MeshStandardMaterial({ map: createCarpetTexture(), roughness: 0.9 })
+  );
+  rug1.rotation.x = -Math.PI / 2;
+  rug1.position.set(-9.0, 0.01, -0.3);
+  scene.add(rug1);
+
+  const patronDesk = createTableWithLegs(2.8, 0.8, 1.3, woodMat);
+  patronDesk.position.set(-9.0, 0, -0.2);
+  scene.add(patronDesk);
+
+  // Gold coin coffer on patron table
+  const coffer = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.42), woodMat);
+  coffer.position.set(-9.6, 0.94, -0.2);
+  addInkOutline(coffer, 1.04);
+  scene.add(coffer);
+  for (let i = 0; i < 6; i++) {
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 14), goldMat);
+    coin.position.set(-9.5 + (i % 3) * 0.14, 1.1 + Math.floor(i / 3) * 0.04, -0.2 + (i % 2) * 0.1);
+    scene.add(coin);
+  }
+
+  const caliph = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  caliph.root.position.set(-9.0, 0, -1.52);
+  scene.add(caliph.root);
+
+  const patronLeft = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
+  patronLeft.root.position.set(-11.0, 0, -0.1);
+  patronLeft.root.rotation.y = Math.PI * 0.42;
+  scene.add(patronLeft.root);
+
+  const patronRight = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'talking' });
+  patronRight.root.position.set(-7.0, 0, -0.1);
+  patronRight.root.rotation.y = -Math.PI * 0.42;
+  scene.add(patronRight.root);
+
+  const discSpecs = [
+    { num: '01', title: 'KEDOKTERAN', sub: 'Ilmu Medis & Terapi', accent: '#EF4444', x: -10.2, start: 1.8 },
+    { num: '02', title: 'FILSAFAT', sub: 'Logika & Pemikiran', accent: '#38BDF8', x: -8.9, start: 3.4 },
+    { num: '03', title: 'ILMU HITUNG', sub: 'Matematika & Teknik', accent: '#F59E0B', x: -7.6, start: 5.0 },
+  ];
+  const discCards: THREE.Group[] = [];
+  for (const ds of discSpecs) {
+    const cg = new THREE.Group();
+    cg.position.set(ds.x, 0.8, 0.22);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.18, 0.07), goldMat);
+    frame.position.y = 0.62;
+    addInkOutline(frame, 1.03);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.84, 1.08),
+      new THREE.MeshBasicMaterial({ map: createStatusBoardTexture(ds.num, ds.title, ds.sub, ds.accent) })
+    );
+    face.position.set(0, 0.62, 0.04);
+    cg.add(frame, face);
+    scene.add(cg);
+    discCards.push(cg);
+  }
+
+  // ---- BAY 2 (x = 0.0): Hunain the Christian Physician Mastering 3 Languages ----
+  const shelfMid = createBookshelf(3.8, woodMat, 211, false);
+  shelfMid.group.position.set(0, 0, -3.0);
+  scene.add(shelfMid.group);
+
+  const lectern = createTableWithLegs(1.8, 0.84, 1.0, woodMat);
+  lectern.position.set(0, 0, -0.2);
+  scene.add(lectern);
+
+  const hunainBook = createBookMesh(0.54, 0.12, 0.4, 0x8b261d, true);
+  hunainBook.position.set(0, 0.9, -0.2);
+  scene.add(hunainBook);
+
+  const hunainMid = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  hunainMid.root.position.set(0, 0, -1.36);
+  scene.add(hunainMid.root);
+
+  const langSpecs = [
+    { title: 'YUNANI', sample: 'Ελληνικά', accent: '#38BDF8', x: -1.8, start: 10.8 },
+    { title: 'SURYANI', sample: 'ܣܘܪܝܝܐ', accent: '#FACC15', x: 0.0, start: 12.2 },
+    { title: 'ARAB', sample: 'العربية', accent: '#4ADE80', x: 1.8, start: 13.6 },
+  ];
+  const langPlaques: THREE.Group[] = [];
+  for (const ls of langSpecs) {
+    const g = new THREE.Group();
+    g.position.set(ls.x, 2.25, -0.45);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.95, 0.08), goldMat);
+    addInkOutline(panel, 1.03);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.42, 0.86),
+      new THREE.MeshBasicMaterial({ map: createLanguageEmblemTexture(ls.title, ls.sample, ls.accent) })
+    );
+    face.position.z = 0.045;
+    g.add(panel, face);
+    scene.add(g);
+    langPlaques.push(g);
+  }
+
+  // ---- BAY 3 (x = +9.0): Classical Roman Alcove — Galen & Medical Treatise ----
+  const marbleFloor = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.14, 7.6), marbleMat);
+  marbleFloor.position.set(9.0, 0.07, -0.3);
+  marbleFloor.receiveShadow = true;
+  addEdgeLines(marbleFloor, 30, 0x94a3b8);
+  scene.add(marbleFloor);
+
+  for (const mx of [6.4, 11.6]) {
+    const mCol = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 4.8, 20), marbleMat);
+    mCol.position.set(mx, 2.45, -2.5);
+    addInkOutline(mCol, 1.02);
+    scene.add(mCol);
+  }
+
+  const romanTable = createTableWithLegs(2.4, 0.82, 1.25, marbleMat);
+  romanTable.position.set(9.0, 0.14, -0.2);
+  scene.add(romanTable);
+
+  const galen = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'hairCap', expression: 'focused' });
+  galen.root.position.set(9.0, 0.14, -1.48);
+  scene.add(galen.root);
+
+  const galenCodex = createBookMesh(0.75, 0.18, 0.56, 0x991b1b, true);
+  galenCodex.position.set(9.0, 1.28, -0.2);
+  scene.add(galenCodex);
+
+  const diseaseBoard = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 1.7),
+    new THREE.MeshBasicMaterial({ map: createTreatmentStepsTexture(false) })
+  );
+  diseaseBoard.position.set(9.0, 2.55, -2.6);
+  addEdgeLines(diseaseBoard, 30);
+  scene.add(diseaseBoard);
+
+  const update = (t: number) => {
+    caliph.setExplain(t, 0.2);
+    patronLeft.setTalk(t, 0.8);
+    patronRight.setPoint(t, 1, 1.2);
+    discCards.forEach((c, idx) => {
+      const s = springOut(t, discSpecs[idx].start, 0.45);
+      c.visible = s > 0.01;
+      c.scale.set(1, Math.max(0.001, s), 1);
+    });
+
+    hunainMid.setExplain(t, 0.4);
+    langPlaques.forEach((p, idx) => {
+      const s = springOut(t, langSpecs[idx].start, 0.4);
+      p.visible = s > 0.01;
+      p.scale.setScalar(Math.max(0.001, s));
+      p.position.y = 2.25 + Math.sin(t * 2.5 + idx) * 0.05;
+    });
+
+    galen.setTalk(t, 0.5);
+    galenCodex.rotation.y = t * 0.9;
+    galenCodex.position.y = 1.32 + Math.sin(t * 2.8) * 0.08;
+
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 7.8,
+        transDur: 0,
+        posStart: [-9.0, 2.65, 5.2],
+        posEnd: [-8.2, 2.65, 5.2],
+        lookStart: [-9.0, 1.3, -0.3],
+        lookEnd: [-9.0, 1.3, -0.3],
+      },
+      {
+        start: 7.8,
+        end: 15.8,
+        transDur: 0.95,
+        posStart: [0.0, 2.4, 4.6],
+        posEnd: [0.8, 2.4, 4.6],
+        lookStart: [0.0, 1.55, -0.4],
+        lookEnd: [0.0, 1.55, -0.4],
+      },
+      {
+        start: 15.8,
+        end: 21.0,
+        transDur: 0.95,
+        posStart: [9.0, 2.45, 4.8],
+        posEnd: [9.6, 2.45, 4.8],
+        lookStart: [9.0, 1.5, -0.4],
+        lookEnd: [9.0, 1.5, -0.4],
+      },
+      {
+        start: 21.0,
+        end: 26.0,
+        transDur: 0.7,
+        posStart: [9.2, 2.0, 2.8],
+        posEnd: [8.8, 2.0, 2.8],
+        lookStart: [9.0, 1.65, -1.2],
+        lookEnd: [9.0, 1.65, -1.2],
+      },
+    ]);
+  };
+
+  return { scene, camera, update };
+}
+
+// ============================================================================
+// CHAPTER 2 — WORLD B (26..42s, abs 85.2..101.2s): ALEXANDRIA & RARE COPIES
+// ============================================================================
+export function createAlexandriaCopiesWorld(): SceneController {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x63503b, 0.013);
+  addSkyDome(scene, 'sunset');
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 280);
+  scene.add(new THREE.HemisphereLight(0xfff4dd, 0x4b3828, 1.32));
+  const sun = new THREE.DirectionalLight(0xffe1ae, 1.45);
+  sun.position.set(-5, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+
+  buildAbbasidHallRoom(scene, {
+    width: 24,
+    depth: 14,
+    wallZ: -3.8,
+    columnXs: [-9.5, -0.4, 9.5],
+    windowXs: [-6.4, 2.6, 7.6],
+    plasterHex: 0xede3cf,
+    dadoHex: 0x1e4e79,
+  });
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#754a26', 'rgba(35, 18, 8, 0.55)', 3, 4),
+    roughness: 0.82,
+  });
+
+  // Left Hall (x = -5.5): Alexandria Classroom + Scribes Copying Standard Texts
+  const backShelf = createBookshelf(4.0, woodMat, 404, false);
+  backShelf.group.position.set(-5.5, 0, -3.0);
+  scene.add(backShelf.group);
+
+  // Solitary Galen codex sitting high untouched on shelf top
+  const highRareBook = createBookMesh(0.42, 0.14, 0.34, 0x991b1b, true);
+  highRareBook.position.set(-4.3, 4.18, -2.7);
+  scene.add(highRareBook);
+
+  const lecturer = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  lecturer.root.position.set(-5.5, 0, -1.7);
+  scene.add(lecturer.root);
+
+  const studentWriters: BeanCharacter[] = [];
+  for (const [sx, idx] of [
+    [-7.8, 0],
+    [-5.5, 1],
+    [-3.2, 2],
+  ] as [number, number][]) {
+    const desk = createTableWithLegs(1.75, 0.78, 1.1, woodMat);
+    desk.position.set(sx, 0, 0.6);
+    scene.add(desk);
+    const stool = createWoodenStool(woodMat, 0.42);
+    stool.position.set(sx, 0, 1.66);
+    scene.add(stool);
+    const scroll = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.76, 0.86),
+      new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.86 })
+    );
+    scroll.rotation.x = -Math.PI / 2;
+    scroll.position.set(sx, 0.786, 0.6);
+    scene.add(scroll);
+
+    const st = new BeanCharacter({
+      armor: idx === 1 ? 'peasantBrown' : 'enemyGreen',
+      headgear: 'turban',
+      expression: 'focused',
+    });
+    st.root.position.set(sx, -0.02, 1.66);
+    st.root.rotation.y = Math.PI;
+    scene.add(st.root);
+    studentWriters.push(st);
+  }
+
+  // Right Bay (x = +5.5): Tall Stack of 12 Popular Copies vs 1 Solitary Rare Codex
+  const compTable = createTableWithLegs(4.6, 0.8, 1.6, woodMat);
+  compTable.position.set(5.5, 0, -0.2);
+  scene.add(compTable);
+
+  const copyStack: THREE.Group[] = [];
+  for (let i = 0; i < 12; i++) {
+    const col = i < 6 ? 3.9 : 4.65;
+    const row = i % 6;
+    const bk = createBookMesh(0.62, 0.14, 0.48, i % 2 === 0 ? 0x1e4e79 : 0x2f6343, true);
+    bk.position.set(col, 0.87 + row * 0.15, -0.2);
+    bk.rotation.y = (i % 3 - 1) * 0.08;
+    scene.add(bk);
+    copyStack.push(bk);
+  }
+
+  const loneCodex = createBookMesh(0.7, 0.16, 0.54, 0x991b1b, true);
+  loneCodex.position.set(6.95, 0.88, -0.2);
+  scene.add(loneCodex);
+
+  const scholarR = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'confused' });
+  scholarR.root.position.set(5.5, 0, -1.65);
+  scene.add(scholarR.root);
+
+  const update = (t: number) => {
+    lecturer.setExplain(t, 0.3);
+    studentWriters.forEach((st, i) => st.setSitWrite(t, i * 0.5));
+    scholarR.setPoint(t, 1, 0.3);
+
+    copyStack.forEach((bk, idx) => {
+      const s = springOut(t, 8.3 + idx * 0.28, 0.3);
+      bk.visible = s > 0.02;
+      bk.scale.setScalar(Math.max(0.001, s));
+    });
+
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 7.8,
+        transDur: 0,
+        posStart: [-5.5, 2.75, 5.2],
+        posEnd: [-4.7, 2.75, 5.2],
+        lookStart: [-5.5, 1.35, -0.2],
+        lookEnd: [-5.5, 1.35, -0.2],
+      },
+      {
+        start: 7.8,
+        end: 16.0,
+        transDur: 0.9,
+        posStart: [5.5, 2.35, 3.85],
+        posEnd: [6.0, 2.35, 3.85],
+        lookStart: [5.5, 1.25, -0.35],
+        lookEnd: [5.5, 1.25, -0.35],
+      },
+    ]);
+  };
+
+  return { scene, camera, update };
+}
+
+// ============================================================================
+// CHAPTER 2 — WORLD C (42..66.8s, abs 101.2..126s): BANU MUSA & 3 STAKEHOLDERS
+// ============================================================================
+export function createBanuMusaStakeholdersWorld(): SceneController {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x523b2c, 0.014);
+  addSkyDome(scene, 'sunset');
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 300);
+  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x3f2e22, 1.3));
+  const sun = new THREE.DirectionalLight(0xffd296, 1.45);
+  sun.position.set(5, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+
+  buildAbbasidHallRoom(scene, {
+    width: 30,
+    depth: 14,
+    wallZ: -3.8,
+    columnXs: [-13.5, -4.5, 4.5, 13.5],
+    windowXs: [-9.0, 0.0, 9.0],
+  });
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#724724', 'rgba(35, 18, 8, 0.6)', 2, 3),
+    roughness: 0.82,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xeab308,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
+
+  // Bay 1 (x = -8.5): Banu Musa Brothers + Mechanical Brass Gears & Astrolabe
+  const mechTable = createTableWithLegs(2.8, 0.8, 1.4, woodMat);
+  mechTable.position.set(-8.5, 0, -0.2);
+  scene.add(mechTable);
+
+  const gear1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 10, 20), goldMat);
+  gear1.rotation.x = Math.PI / 2;
+  gear1.position.set(-9.1, 0.92, -0.2);
+  const gear2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.07, 10, 16), goldMat);
+  gear2.rotation.x = Math.PI / 2;
+  gear2.position.set(-8.2, 0.92, -0.2);
+  scene.add(gear1, gear2);
+
+  const bBrothers = [
+    { armor: 'byzantineBlue' as const, x: -10.3, z: -0.2, ry: 1.1 },
+    { armor: 'enemyGreen' as const, x: -8.5, z: -1.52, ry: 0.0 },
+    { armor: 'enemyBrown' as const, x: -6.7, z: -0.2, ry: -1.1 },
+  ].map((b) => {
+    const ch = new BeanCharacter({ armor: b.armor, headgear: 'turban', expression: 'talking' });
+    ch.root.position.set(b.x, 0, b.z);
+    ch.root.rotation.y = b.ry;
+    scene.add(ch.root);
+    return ch;
+  });
+
+  // Bay 2 (x = 0.0): Syriac Physician Reading Syriac Medical Codex
+  const docDesk = createTableWithLegs(2.2, 0.8, 1.2, woodMat);
+  docDesk.position.set(0, 0, -0.2);
+  scene.add(docDesk);
+  const syriacBook = createBookMesh(0.58, 0.14, 0.42, 0x1e4e79, true);
+  syriacBook.position.set(0, 0.87, -0.2);
+  scene.add(syriacBook);
+  const docChar = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
+  docChar.root.position.set(0, 0, -1.45);
+  scene.add(docChar.root);
+
+  // Bay 3 (x = +8.5): 3 Stakeholders Shaping a Book's Fate (Pencari, Pembiaya, Pembaca)
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, 0.95, 18), woodMat);
+  ped.position.set(8.5, 0.475, -0.2);
+  addInkOutline(ped, 1.03);
+  scene.add(ped);
+
+  const fateBook = createBookMesh(0.72, 0.16, 0.54, 0x8b261d, true);
+  fateBook.position.set(8.5, 1.48, -0.2);
+  scene.add(fateBook);
+
+  const seeker = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  seeker.root.position.set(6.6, 0, 0.25);
+  seeker.root.rotation.y = 0.95;
+  scene.add(seeker.root);
+
+  const financier = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
+  financier.root.position.set(8.5, 0, -1.85);
+  scene.add(financier.root);
+
+  const reader = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
+  reader.root.position.set(10.4, 0, 0.25);
+  reader.root.rotation.y = -0.95;
+  scene.add(reader.root);
+
+  const update = (t: number) => {
+    gear1.rotation.z = t * 1.4;
+    gear2.rotation.z = -t * 1.9;
+    bBrothers[0].setExplain(t, 0.2);
+    bBrothers[1].setPoint(t, 1, 0.6);
+    bBrothers[2].setTalk(t, 1.1);
+
+    docChar.setInspectLean(t, 0.4);
+
+    fateBook.rotation.y = t * 0.9;
+    fateBook.position.y = 1.48 + Math.sin(t * 2.6) * 0.08;
+    seeker.setPoint(t, 1, 0.2);
+    financier.setExplain(t, 0.8);
+    reader.setTalk(t, 1.4);
+
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 8.4,
+        transDur: 0,
+        posStart: [-8.5, 2.55, 4.9],
+        posEnd: [-7.9, 2.55, 4.9],
+        lookStart: [-8.5, 1.35, -0.3],
+        lookEnd: [-8.5, 1.35, -0.3],
+      },
+      {
+        start: 8.4,
+        end: 13.4,
+        transDur: 0.9,
+        posStart: [0.0, 2.25, 3.8],
+        posEnd: [0.45, 2.25, 3.8],
+        lookStart: [0.0, 1.25, -0.4],
+        lookEnd: [0.0, 1.25, -0.4],
+      },
+      {
+        start: 13.4,
+        end: 17.5,
+        transDur: 0.9,
+        posStart: [8.5, 2.6, 5.2],
+        posEnd: [8.1, 2.6, 5.2],
+        lookStart: [8.5, 1.3, -0.3],
+        lookEnd: [8.5, 1.3, -0.3],
+      },
+      {
+        start: 17.5,
+        end: 21.0,
+        transDur: 0.65,
+        posStart: [6.4, 2.0, 3.4],
+        posEnd: [7.6, 2.0, 3.4],
+        lookStart: [7.5, 1.3, -0.3],
+        lookEnd: [7.5, 1.3, -0.3],
+      },
+      {
+        start: 21.0,
+        end: 24.8,
+        transDur: 0.75,
+        posStart: [8.3, 2.45, 5.0],
+        posEnd: [8.8, 2.45, 5.0],
+        lookStart: [8.5, 1.35, -0.3],
+        lookEnd: [8.5, 1.35, -0.3],
+      },
+    ]);
+  };
+
+  return { scene, camera, update };
+}
+
+// ============================================================================
+// CHAPTER 3 — WORLD A (0..32.5s, abs 126..158.5s): RISALAH TO ALI IBN YAHYA
+// ============================================================================
+export function createRisalahCatalogueWorld(): SceneController {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x523b2c, 0.015);
+  addSkyDome(scene, 'sunset');
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 280);
+  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x3f2e22, 1.28));
+  const sun = new THREE.DirectionalLight(0xffd296, 1.4);
+  sun.position.set(-5, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+
+  buildAbbasidHallRoom(scene, {
+    width: 24,
+    depth: 14,
+    wallZ: -3.8,
+    columnXs: [-9.5, -0.4, 9.5],
+    windowXs: [-6.4, 2.6, 7.6],
+  });
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#724724', 'rgba(35, 18, 8, 0.6)', 2, 3),
+    roughness: 0.82,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xeab308,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
+
+  // Bay 1 (x = -5.5): Ali ibn Yahya Reading Hunain's Letter + 3 Query Cards
+  const aliDesk = createTableWithLegs(2.6, 0.8, 1.3, woodMat);
+  aliDesk.position.set(-5.5, 0, 0);
+  scene.add(aliDesk);
+
+  const letterScroll = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 1.1),
+    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.85 })
+  );
+  letterScroll.rotation.x = -Math.PI / 2;
+  letterScroll.position.set(-5.5, 0.806, 0);
+  scene.add(letterScroll);
+
+  const ali = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
+  ali.root.position.set(-5.5, 0, -1.32);
+  scene.add(ali.root);
+
+  const querySpecs = [
+    { num: '01', title: 'SUDAH?', sub: 'Mana yang diterjemahkan', accent: '#38BDF8', x: -6.8, start: 4.5 },
+    { num: '02', title: 'SIAPA?', sub: 'Siapa penerjemahnya', accent: '#FACC15', x: -5.5, start: 7.0 },
+    { num: '03', title: 'MENUNGGU?', sub: 'Mana belum dikerjakan', accent: '#F97316', x: -4.2, start: 9.5 },
+  ];
+  const queryCards: THREE.Group[] = [];
+  for (const qs of querySpecs) {
+    const cg = new THREE.Group();
+    cg.position.set(qs.x, 0.8, 0.42);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.18, 0.07), goldMat);
+    frame.position.y = 0.62;
+    addInkOutline(frame, 1.03);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.86, 1.08),
+      new THREE.MeshBasicMaterial({ map: createStatusBoardTexture(qs.num, qs.title, qs.sub, qs.accent) })
+    );
+    face.position.set(0, 0.62, 0.04);
+    cg.add(frame, face);
+    scene.add(cg);
+    queryCards.push(cg);
+  }
+
+  // Bay 2 (x = +5.5): Long Scroll Catalogue ("Jawabannya panjang.") + 3 Status Stacks
+  const longDesk = createTableWithLegs(6.2, 0.78, 1.65, woodMat);
+  longDesk.position.set(5.5, 0, 0);
+  scene.add(longDesk);
+
+  const longScroll = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.2, 0.9),
+    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.85 })
+  );
+  longScroll.rotation.x = -Math.PI / 2;
+  longScroll.position.set(5.5, 0.786, -0.1);
+  scene.add(longScroll);
+
+  const stool = createWoodenStool(woodMat, 0.42);
+  stool.position.set(5.5, 0, -1.35);
+  scene.add(stool);
+  const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
+  hunain.root.position.set(5.5, -0.02, -1.35);
+  scene.add(hunain.root);
+
+  // 3 Status Stacks: Lengkap (Green), Sebagian (Amber), Belum Ditemukan (Glowing Ghost)
+  const greenStack: THREE.Group[] = [];
+  for (let i = 0; i < 5; i++) {
+    const b = createBookMesh(0.55, 0.12, 0.42, 0x2f6343, true);
+    b.position.set(3.4, 0.85 + i * 0.13, 0.42);
+    scene.add(b);
+    greenStack.push(b);
+  }
+  const amberStack: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) {
+    const b = createBookMesh(0.55, 0.12, 0.42, 0xb45309, true);
+    b.position.set(5.5, 0.85 + i * 0.13, 0.42);
+    scene.add(b);
+    amberStack.push(b);
+  }
+  const missingBox = new THREE.Group();
+  missingBox.position.set(7.6, 1.12, 0.42);
+  const mGeo = new THREE.BoxGeometry(0.52, 0.56, 0.42);
+  missingBox.add(
+    new THREE.Mesh(mGeo, new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.32, depthWrite: false })),
+    new THREE.LineSegments(new THREE.EdgesGeometry(mGeo), new THREE.LineBasicMaterial({ color: 0xf87171 }))
+  );
+  const qM = createQuestionMarkMesh(0xfacc15);
+  qM.scale.setScalar(0.65);
+  qM.position.y = 0.45;
+  missingBox.add(qM);
+  scene.add(missingBox);
+
+  const lamp = createOilLamp(77);
+  lamp.group.position.set(7.9, 0.78, -0.5);
+  scene.add(lamp.group);
+
+  const update = (t: number) => {
+    lamp.update(t);
+    ali.setInspectLean(t, 0.3);
+    queryCards.forEach((c, idx) => {
+      const s = springOut(t, querySpecs[idx].start, 0.4);
+      c.visible = s > 0.01;
+      c.scale.set(1, Math.max(0.001, s), 1);
+    });
+
+    hunain.setSitWrite(t, 0.5);
+    greenStack.forEach((b, i) => {
+      const s = springOut(t, 24.5 + i * 0.25, 0.35);
+      b.visible = s > 0.01;
+      b.scale.setScalar(Math.max(0.001, s));
+    });
+    amberStack.forEach((b, i) => {
+      const s = springOut(t, 26.8 + i * 0.3, 0.35);
+      b.visible = s > 0.01;
+      b.scale.setScalar(Math.max(0.001, s));
+    });
+    const mPop = springOut(t, 29.0, 0.45);
+    missingBox.visible = mPop > 0.01;
+    missingBox.scale.setScalar(Math.max(0.001, mPop));
+    qM.rotation.y = t * 2.2;
+
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 13.0,
+        transDur: 0,
+        posStart: [-5.5, 2.35, 4.35],
+        posEnd: [-4.9, 2.35, 4.35],
+        lookStart: [-5.5, 1.3, -0.2],
+        lookEnd: [-5.5, 1.3, -0.2],
+      },
+      {
+        start: 13.0,
+        end: 23.8,
+        transDur: 1.0,
+        posStart: [5.5, 2.65, 5.2],
+        posEnd: [6.1, 2.65, 5.2],
+        lookStart: [5.5, 1.2, -0.2],
+        lookEnd: [5.5, 1.2, -0.2],
+      },
+      {
+        start: 23.8,
+        end: 32.5,
+        transDur: 0.75,
+        posStart: [5.5, 2.2, 4.15],
+        posEnd: [5.1, 2.2, 4.15],
+        lookStart: [5.5, 1.25, 0.15],
+        lookEnd: [5.5, 1.25, 0.15],
+      },
+    ]);
+  };
+
+  return { scene, camera, update };
+}
+
+// ============================================================================
+// CHAPTER 3 — WORLD B (32.5..73s, abs 158.5..199s): FORENSIC WORKBENCH & BOARD
+// ============================================================================
+export function createForensicWorkbenchWorld(): SceneController {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x523b2c, 0.014);
+  addSkyDome(scene, 'sunset');
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 280);
+  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x3f2e22, 1.3));
+  const sun = new THREE.DirectionalLight(0xffd296, 1.42);
+  sun.position.set(4, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+
+  buildAbbasidHallRoom(scene, {
+    width: 24,
+    depth: 14,
+    wallZ: -3.8,
+    columnXs: [-9.5, -0.4, 9.5],
+    windowXs: [-6.4, 2.6, 7.6],
+  });
+
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createWoodPlankTexture('#724724', 'rgba(35, 18, 8, 0.6)', 2, 3),
+    roughness: 0.82,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xeab308,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
+
+  // Bay 1 (x = -5.0): Greek Codex vs Old Syriac Scroll + 3 Diagnostic Cards
+  const workDesk = createTableWithLegs(4.4, 0.8, 1.5, woodMat);
+  workDesk.position.set(-5.0, 0, 0);
+  scene.add(workDesk);
+
+  const greekCodex = createBookMesh(0.72, 0.16, 0.56, 0x1e4e79, true);
+  greekCodex.position.set(-6.15, 0.88, -0.05);
+  scene.add(greekCodex);
+
+  const syriacScroll = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 1.08),
+    new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.86 })
+  );
+  syriacScroll.rotation.x = -Math.PI / 2;
+  syriacScroll.position.set(-3.85, 0.806, -0.05);
+  scene.add(syriacScroll);
+
+  const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
+  hunain.root.position.set(-5.0, 0, -1.32);
+  scene.add(hunain.root);
+
+  const diagSpecs = [
+    { num: '01', title: 'TERLEWAT?', sub: 'Penyalin melewatkan', accent: '#EF4444', x: -6.4, start: 11.0 },
+    { num: '02', title: 'KELIRU?', sub: 'Terjemahan lama salah', accent: '#F59E0B', x: -5.0, start: 14.0 },
+    { num: '03', title: 'SUSUN ULANG', sub: 'Kalimat diperjelas', accent: '#38BDF8', x: -3.6, start: 17.0 },
+  ];
+  const diagCards: THREE.Group[] = [];
+  for (const ds of diagSpecs) {
+    const cg = new THREE.Group();
+    cg.position.set(ds.x, 0.8, 0.48);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.18, 0.07), goldMat);
+    frame.position.y = 0.62;
+    addInkOutline(frame, 1.03);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.88, 1.08),
+      new THREE.MeshBasicMaterial({ map: createStatusBoardTexture(ds.num, ds.title, ds.sub, ds.accent) })
+    );
+    face.position.set(0, 0.62, 0.04);
+    cg.add(frame, face);
+    scene.add(cg);
+    diagCards.push(cg);
+  }
+
+  // Bay 2 (x = +5.0): Upright Medical Treatment Sequence Board (Live Ordered <-> Misordered Flash!)
+  const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.95, 0.16), woodMat);
+  boardFrame.position.set(5.0, 2.2, -1.9);
+  addInkOutline(boardFrame, 1.02);
+  scene.add(boardFrame);
+
+  const goodScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.1, 2.7),
+    new THREE.MeshBasicMaterial({ map: createTreatmentStepsTexture(false) })
+  );
+  goodScreen.position.set(5.0, 2.2, -1.8);
+  scene.add(goodScreen);
+
+  const badScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.1, 2.7),
+    new THREE.MeshBasicMaterial({ map: createTreatmentStepsTexture(true) })
+  );
+  badScreen.position.set(5.0, 2.2, -1.79);
+  badScreen.visible = false;
+  scene.add(badScreen);
+
+  const doc1 = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
+  doc1.root.position.set(2.9, 0, 0.25);
+  doc1.root.rotation.y = 0.55;
+  scene.add(doc1.root);
+
+  const doc2 = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'worried' });
+  doc2.root.position.set(7.1, 0, 0.25);
+  doc2.root.rotation.y = -0.55;
+  scene.add(doc2.root);
+
+  const update = (t: number) => {
+    hunain.setInspectLean(t, 0.25);
+    diagCards.forEach((c, idx) => {
+      const s = springOut(t, diagSpecs[idx].start, 0.4);
+      c.visible = s > 0.01;
+      c.scale.set(1, Math.max(0.001, s), 1);
+    });
+
+    const isMisordered = t >= 25.5 && t <= 33.5;
+    badScreen.visible = isMisordered;
+    goodScreen.visible = !isMisordered;
+    doc1.setExplain(t, 0.3);
+    doc2.setTalk(t, 1.0);
+
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 10.5,
+        transDur: 0,
+        posStart: [-5.0, 2.45, 4.4],
+        posEnd: [-4.4, 2.45, 4.4],
+        lookStart: [-5.0, 1.25, -0.2],
+        lookEnd: [-5.0, 1.25, -0.2],
+      },
+      {
+        start: 10.5,
+        end: 22.0,
+        transDur: 0.7,
+        posStart: [-5.0, 2.1, 3.8],
+        posEnd: [-4.6, 2.1, 3.8],
+        lookStart: [-5.0, 1.3, 0.05],
+        lookEnd: [-5.0, 1.3, 0.05],
+      },
+      {
+        start: 22.0,
+        end: 31.5,
+        transDur: 1.0,
+        posStart: [5.0, 2.45, 4.8],
+        posEnd: [5.4, 2.45, 4.8],
+        lookStart: [5.0, 1.9, -1.2],
+        lookEnd: [5.0, 1.9, -1.2],
+      },
+      {
+        start: 31.5,
+        end: 40.5,
+        transDur: 0.75,
+        posStart: [5.0, 2.2, 3.85],
+        posEnd: [4.6, 2.2, 3.85],
+        lookStart: [5.0, 1.7, -0.8],
+        lookEnd: [5.0, 1.7, -0.8],
+      },
+    ]);
+  };
+
+  return { scene, camera, update };
+}

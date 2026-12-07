@@ -1,4 +1,4 @@
-name: Render Bayt al-Hikmah v6 (8 Parallel Chunks)
+name: Render Bayt al-Hikmah Full Episode (24 Parallel Chunks)
 
 on:
   push:
@@ -8,21 +8,21 @@ on:
 
 jobs:
   # ==========================================================================
-  # 1. Plan 8 Frame Chunks (1800 frames -> 00..07)
+  # 1. Plan 24 Frame Chunks (11520 frames -> 00..23, ~480 frames / 16s each)
   # ==========================================================================
   plan:
-    name: 1. Plan 8 Frame Chunks
+    name: 1. Plan 24 Frame Chunks
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.calc.outputs.matrix }}
     steps:
-      - name: Calculate 8 frame chunks
+      - name: Calculate 24 frame chunks
         id: calc
         run: |
           node -e '
             const fs = require("fs");
-            const totalFrames = 1800;
-            const numChunks = 8;
+            const totalFrames = 11520;
+            const numChunks = 24;
             const base = Math.floor(totalFrames / numChunks);
             const rem = totalFrames % numChunks;
             const include = [];
@@ -44,7 +44,7 @@ jobs:
           '
 
   # ==========================================================================
-  # 2. Render 8 Chunks in Parallel on Ubuntu Runners
+  # 2. Render 24 Chunks in Parallel on Ubuntu Runners
   # ==========================================================================
   render:
     name: "2. Render Chunk ${{ matrix.chunk }} (${{ matrix.start }}-${{ matrix.end }})"
@@ -72,11 +72,12 @@ jobs:
       - name: Render chunk ${{ matrix.chunk }} (frames ${{ matrix.start }}-${{ matrix.end }})
         run: |
           mkdir -p out
-          npx remotion render src/index.ts Chapter01 "out/chunk-${{ matrix.chunk }}.mp4" \
+          npx remotion render src/index.ts FullEpisode "out/chunk-${{ matrix.chunk }}.mp4" \
             --frames="${{ matrix.start }}-${{ matrix.end }}" \
             --gl=swangle \
             --codec=h264 \
             --pixel-format=yuv420p \
+            --crf=21 \
             --concurrency=1 \
             --muted \
             --timeout=120000
@@ -90,17 +91,17 @@ jobs:
           retention-days: 2
 
   # ==========================================================================
-  # 3. Concatenate All 8 Chunks & Mux chapter-01.wav
+  # 3. Concatenate All 24 Chunks & Mux bayt-al-hikmah-master.m4a
   # ==========================================================================
   merge:
-    name: 3. Merge 8 Chunks -> bayt-al-hikmah-ch01-v6-1min.mp4
+    name: 3. Merge 24 Chunks -> bayt-al-hikmah-full-episode.mp4
     needs: render
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download all 8 rendered chunks
+      - name: Download all 24 rendered chunks
         uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
@@ -112,12 +113,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Concatenate chunks losslessly and mux public/chapter-01.wav
+      - name: Concatenate chunks losslessly and mux public/bayt-al-hikmah-master.m4a
         run: |
           mkdir -p out
           ls -lh chunks/
           printf "" > chunks/list.txt
-          for i in 00 01 02 03 04 05 06 07; do
+          for i in $(seq -w 0 23); do
             if [ ! -f "chunks/chunk-${i}.mp4" ]; then
               echo "ERROR: Missing chunks/chunk-${i}.mp4"
               exit 1
@@ -127,19 +128,19 @@ jobs:
           cat chunks/list.txt
           ffmpeg -y \
             -f concat -safe 0 -i chunks/list.txt \
-            -i public/chapter-01.wav \
+            -i public/bayt-al-hikmah-master.m4a \
             -map 0:v:0 -map 1:a:0 \
             -c:v copy \
-            -c:a aac -b:a 192k -ar 48000 -ac 2 \
+            -c:a copy \
             -shortest \
             -movflags +faststart \
-            out/bayt-al-hikmah-ch01-v6-1min.mp4
-          ls -lh out/bayt-al-hikmah-ch01-v6-1min.mp4
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/bayt-al-hikmah-ch01-v6-1min.mp4
+            out/bayt-al-hikmah-full-episode.mp4
+          ls -lh out/bayt-al-hikmah-full-episode.mp4
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/bayt-al-hikmah-full-episode.mp4
 
       - name: Upload final video artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bayt-al-hikmah-ch01-v6-1min
-          path: out/bayt-al-hikmah-ch01-v6-1min.mp4
+          name: bayt-al-hikmah-full-episode
+          path: out/bayt-al-hikmah-full-episode.mp4
           retention-days: 14

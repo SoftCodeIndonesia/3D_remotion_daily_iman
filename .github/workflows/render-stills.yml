@@ -1,4 +1,4 @@
-name: Render Cloud Preview Stills (1x Bundle -> All Frames)
+name: Render Cloud Preview Stills (1x Bundle -> FullEpisode 12 Stills)
 
 on:
   push:
@@ -29,23 +29,23 @@ jobs:
       - name: Bundle Remotion project once
         run: npx remotion bundle src/index.ts --out-dir=.remotion-bundle
 
-      - name: Render all preview stills
+      - name: Render all 12 preview stills across Chapters 1-6
         run: |
           mkdir -p out
-          for f in 75 360 480 615 795 1110 1230 1710; do
+          for f in 795 1710 2100 3450 4350 5650 6300 7800 8450 9550 10450 11250; do
             echo "=== Rendering still frame ${f} ==="
-            npx remotion still .remotion-bundle Chapter01 "out/preview-v6-${f}.jpg" \
+            npx remotion still .remotion-bundle FullEpisode "out/full-still-${f}.jpg" \
               --frame="$f" \
               --gl=swangle \
               --image-format=jpeg \
               --jpeg-quality=90 \
               --timeout=120000
           done
-          ls -lh out/preview-v6-*.jpg
+          ls -lh out/full-still-*.jpg
 
-      - name: Upload preview-stills-v6 artifact
+      - name: Upload full-episode-stills artifact
         uses: actions/upload-artifact@v4
         with:
-          name: preview-stills-v6
-          path: out/preview-v6-*.jpg
+          name: full-episode-stills
+          path: out/full-still-*.jpg
           retention-days: 7

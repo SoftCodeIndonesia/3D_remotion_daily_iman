@@ -1028,3 +1028,168 @@ export function createExtrudeSandstoneTexture(): THREE.CanvasTexture {
 
   return finalizeTexture(key, canvas, 0.16, 0.22);
 }
+
+/**
+ * Standing status/decision board texture for forensic checklists & chapter beats.
+ */
+export function createStatusBoardTexture(
+  num: string,
+  title: string,
+  subtitle: string,
+  accentHex: string
+): THREE.CanvasTexture {
+  const key = `statusBoard_${num}_${title}_${accentHex}`;
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 640);
+  const grad = ctx.createLinearGradient(0, 0, 0, 640);
+  grad.addColorStop(0, '#FFFDF7');
+  grad.addColorStop(1, '#EFE3CA');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 640);
+
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(0, 124, 512, 8);
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(256, 128, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 44px "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(num, 256, 144);
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '900 42px "Arial Black", sans-serif';
+  ctx.fillText(title, 256, 320);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 26px "Arial", sans-serif';
+  ctx.fillText(subtitle, 256, 392);
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(24, 24, 464, 592);
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Medical treatment sequence flowchart board (ordered green-cyan vs warning misordered red).
+ */
+export function createTreatmentStepsTexture(misordered: boolean): THREE.CanvasTexture {
+  const key = misordered ? 'treatmentSteps_bad' : 'treatmentSteps_good';
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(768, 512);
+  ctx.fillStyle = misordered ? '#2A0E12' : '#0B2230';
+  ctx.fillRect(0, 0, 768, 512);
+
+  ctx.strokeStyle = misordered ? '#EF4444' : '#22D3EE';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(14, 14, 740, 484);
+
+  ctx.fillStyle = misordered ? '#FCA5A5' : '#A5F3FC';
+  ctx.font = '900 32px "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    misordered ? 'URUTAN KELIRU · BERBAHAYA!' : 'URUTAN PERAWATAN GALENUS · TEPAT',
+    384,
+    68
+  );
+
+  const steps = misordered
+    ? [
+        { num: '1', label: 'DIAGNOSIS', bg: '#1E293B', stroke: '#94A3B8' },
+        { num: '3!', label: 'PERAWATAN?', bg: '#991B1B', stroke: '#F87171' },
+        { num: '2?', label: 'DOSIS?', bg: '#991B1B', stroke: '#F87171' },
+      ]
+    : [
+        { num: '1', label: 'DIAGNOSIS', bg: '#0E7490', stroke: '#22D3EE' },
+        { num: '2', label: 'DOSIS OBAT', bg: '#0E7490', stroke: '#22D3EE' },
+        { num: '3', label: 'PERAWATAN', bg: '#15803D', stroke: '#4ADE80' },
+      ];
+
+  steps.forEach((st, idx) => {
+    const bx = 46 + idx * 244;
+    const by = 140;
+    ctx.fillStyle = st.bg;
+    ctx.strokeStyle = st.stroke;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, 188, 230, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 58px "Arial Black", sans-serif';
+    ctx.fillText(st.num, bx + 94, by + 95);
+
+    ctx.font = '900 24px "Arial Black", sans-serif';
+    ctx.fillText(st.label, bx + 94, by + 178);
+
+    if (idx < 2) {
+      ctx.fillStyle = misordered ? '#F87171' : '#FACC15';
+      ctx.font = '900 48px "Arial Black", sans-serif';
+      ctx.fillText('→', bx + 216, by + 132);
+    }
+  });
+
+  ctx.fillStyle = misordered ? '#FECACA' : '#BBF7D0';
+  ctx.font = '800 24px "Arial", sans-serif';
+  ctx.fillText(
+    misordered
+      ? 'Hubungan langkah berubah -> pembaca salah memahami teks'
+      : 'Terjemahan akurat -> urutan tindakan medis utuh',
+    384,
+    442
+  );
+
+  return finalizeTexture(key, canvas);
+}
+
+/**
+ * Glowing language plaque texture for YUNANI, SURYANI, ARAB, PERSIA, INDIA.
+ */
+export function createLanguageEmblemTexture(
+  title: string,
+  scriptSample: string,
+  accentHex: string
+): THREE.CanvasTexture {
+  const key = `lang_${title}_${accentHex}`;
+  const existing = extraTexCache.get(key);
+  if (existing) return existing;
+
+  const [canvas, ctx] = makeCanvas(512, 320);
+  const grad = ctx.createLinearGradient(0, 0, 512, 320);
+  grad.addColorStop(0, '#0F172A');
+  grad.addColorStop(1, '#1E293B');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 320);
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 484, 292, 24);
+  ctx.stroke();
+
+  ctx.fillStyle = accentHex;
+  ctx.font = '900 56px "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 128);
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '700 40px "Georgia", serif';
+  ctx.fillText(scriptSample, 256, 224);
+
+  return finalizeTexture(key, canvas);
+}
