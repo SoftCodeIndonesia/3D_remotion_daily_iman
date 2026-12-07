@@ -14,6 +14,7 @@ export interface BeanCharacterOptions {
   headgear: HeadgearType;
   expression?: FaceExpression;
   withBucket?: boolean;
+  castShadow?: boolean;
 }
 
 /**
@@ -30,6 +31,8 @@ export class BeanCharacter {
   public readonly rightShoulder = new THREE.Group();
   public readonly leftElbow = new THREE.Group();
   public readonly rightElbow = new THREE.Group();
+  public readonly rightHandGroup = new THREE.Group();
+  public readonly chestPropGroup = new THREE.Group();
   public readonly leftHip = new THREE.Group();
   public readonly rightHip = new THREE.Group();
   public readonly leftKnee = new THREE.Group();
@@ -42,6 +45,7 @@ export class BeanCharacter {
     this.root.add(this.bodyGroup);
 
     // 1. Smooth Oval Armored/Tunic Torso (100% costume coverage, zero bleed!)
+    const cast = opts.castShadow ?? true;
     const torsoGeo = new THREE.CapsuleGeometry(0.255, 0.36, 16, 28);
     const torsoMat = new THREE.MeshStandardMaterial({
       map: createTorsoTexture(opts.armor),
@@ -51,10 +55,13 @@ export class BeanCharacter {
     const torsoMesh = new THREE.Mesh(torsoGeo, torsoMat);
     torsoMesh.position.y = 0.88;
     torsoMesh.rotation.y = -Math.PI / 2;
-    torsoMesh.castShadow = true;
+    torsoMesh.castShadow = cast;
     torsoMesh.receiveShadow = true;
     addInkOutline(torsoMesh, 1.042);
     this.bodyGroup.add(torsoMesh);
+
+    this.chestPropGroup.position.set(0, 0.88, 0.36);
+    this.bodyGroup.add(this.chestPropGroup);
 
     // 2. Smooth Plump Spherical Cream-White Head
     this.headGroup.position.set(0, 1.38, 0);
@@ -68,7 +75,7 @@ export class BeanCharacter {
     });
     const headMesh = new THREE.Mesh(headGeo, headMat);
     headMesh.scale.set(1.0, 0.96, 0.98);
-    headMesh.castShadow = true;
+    headMesh.castShadow = cast;
     headMesh.receiveShadow = true;
     addInkOutline(headMesh, 1.04);
     this.headGroup.add(headMesh);
@@ -111,13 +118,13 @@ export class BeanCharacter {
     this.leftShoulder.position.set(-0.245, 1.02, 0.0);
     const lUpperArm = new THREE.Mesh(armGeo, limbMat);
     lUpperArm.position.y = -0.14;
-    lUpperArm.castShadow = true;
+    lUpperArm.castShadow = cast;
     this.leftShoulder.add(lUpperArm);
     this.leftElbow.position.set(0, -0.28, 0);
     this.leftElbow.add(new THREE.Mesh(jointGeo, limbMat));
     const lForeArm = new THREE.Mesh(armGeo, limbMat);
     lForeArm.position.y = -0.14;
-    lForeArm.castShadow = true;
+    lForeArm.castShadow = cast;
     this.leftElbow.add(lForeArm);
     const lHand = new THREE.Mesh(handGeo, limbMat);
     lHand.position.y = -0.28;
@@ -129,17 +136,18 @@ export class BeanCharacter {
     this.rightShoulder.position.set(0.245, 1.02, 0.0);
     const rUpperArm = new THREE.Mesh(armGeo, limbMat);
     rUpperArm.position.y = -0.14;
-    rUpperArm.castShadow = true;
+    rUpperArm.castShadow = cast;
     this.rightShoulder.add(rUpperArm);
     this.rightElbow.position.set(0, -0.28, 0);
     this.rightElbow.add(new THREE.Mesh(jointGeo, limbMat));
     const rForeArm = new THREE.Mesh(armGeo, limbMat);
     rForeArm.position.y = -0.14;
-    rForeArm.castShadow = true;
+    rForeArm.castShadow = cast;
     this.rightElbow.add(rForeArm);
     const rHand = new THREE.Mesh(handGeo, limbMat);
     rHand.position.y = -0.28;
-    this.rightElbow.add(rHand);
+    this.rightHandGroup.position.set(0, -0.28, 0);
+    this.rightElbow.add(rHand, this.rightHandGroup);
     this.rightShoulder.add(this.rightElbow);
     this.bodyGroup.add(this.rightShoulder);
 
@@ -147,13 +155,13 @@ export class BeanCharacter {
     this.leftHip.position.set(-0.10, 0.54, 0);
     const lThigh = new THREE.Mesh(legGeo, limbMat);
     lThigh.position.y = -0.14;
-    lThigh.castShadow = true;
+    lThigh.castShadow = cast;
     this.leftHip.add(lThigh);
     this.leftKnee.position.set(0, -0.28, 0);
     this.leftKnee.add(new THREE.Mesh(jointGeo, limbMat));
     const lShin = new THREE.Mesh(legGeo, limbMat);
     lShin.position.y = -0.14;
-    lShin.castShadow = true;
+    lShin.castShadow = cast;
     this.leftKnee.add(lShin);
     const lFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.06, 6, 10), limbMat);
     lFoot.rotation.x = Math.PI / 2;
@@ -166,13 +174,13 @@ export class BeanCharacter {
     this.rightHip.position.set(0.10, 0.54, 0);
     const rThigh = new THREE.Mesh(legGeo, limbMat);
     rThigh.position.y = -0.14;
-    rThigh.castShadow = true;
+    rThigh.castShadow = cast;
     this.rightHip.add(rThigh);
     this.rightKnee.position.set(0, -0.28, 0);
     this.rightKnee.add(new THREE.Mesh(jointGeo, limbMat));
     const rShin = new THREE.Mesh(legGeo, limbMat);
     rShin.position.y = -0.14;
-    rShin.castShadow = true;
+    rShin.castShadow = cast;
     this.rightKnee.add(rShin);
     const rFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.06, 6, 10), limbMat);
     rFoot.rotation.x = Math.PI / 2;
@@ -573,5 +581,82 @@ export class BeanCharacter {
     this.rightShoulder.rotation.set(-0.78 - w * 0.26, -0.26, -0.25);
     this.leftElbow.rotation.set(-0.65, 0, 0);
     this.rightElbow.rotation.set(-0.72 + w * 0.15, 0, 0);
+  }
+
+  /**
+   * Standing reading pose holding an open book or scroll in chestPropGroup.
+   */
+  public setHoldRead(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    this.headGroup.rotation.x = 0.22 + Math.sin(t * 2.1 + phase) * 0.04;
+    this.headGroup.rotation.y = Math.sin(t * 1.9 + phase) * 0.12;
+    this.leftShoulder.rotation.set(-0.74, 0.34, 0.16);
+    this.rightShoulder.rotation.set(-0.74, -0.34, -0.16);
+    this.leftElbow.rotation.set(-0.82, 0, 0);
+    this.rightElbow.rotation.set(-0.82, 0, 0);
+  }
+
+  /**
+   * Walking pose cradling a stack of books in chestPropGroup.
+   */
+  public setCarryWalk(t: number, phase = 0, speed = 4.2) {
+    const s = Math.sin(t * speed + phase);
+    const c = Math.cos(t * speed + phase);
+    this.bodyGroup.position.y = Math.abs(c) * 0.032;
+    this.bodyGroup.rotation.x = 0.04;
+    this.bodyGroup.rotation.z = s * 0.025;
+    this.headGroup.rotation.y = Math.sin(t * 1.8 + phase) * 0.10;
+    this.headGroup.rotation.x = 0.06;
+
+    this.leftHip.rotation.set(s * 0.48, 0, 0);
+    this.rightHip.rotation.set(-s * 0.48, 0, 0);
+    this.leftKnee.rotation.set(Math.max(0, -c) * 0.48, 0, 0);
+    this.rightKnee.rotation.set(Math.max(0, c) * 0.48, 0, 0);
+
+    this.leftShoulder.rotation.set(-0.82, 0.36, 0.14);
+    this.rightShoulder.rotation.set(-0.82, -0.36, -0.14);
+    this.leftElbow.rotation.set(-0.78, 0, 0);
+    this.rightElbow.rotation.set(-0.78, 0, 0);
+  }
+
+  /**
+   * Reaching upward toward a high bookshelf while inspecting volumes.
+   */
+  public setBrowseShelf(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    this.headGroup.rotation.x = -0.22 + Math.sin(t * 1.8 + phase) * 0.05;
+    this.headGroup.rotation.y = Math.sin(t * 1.5 + phase) * 0.18;
+    this.leftShoulder.rotation.set(-0.55, 0.25, 0.15);
+    this.leftElbow.rotation.set(-0.75, 0, 0);
+    this.rightShoulder.rotation.set(-2.05 + Math.sin(t * 2.4 + phase) * 0.16, -0.18, -0.12);
+    this.rightElbow.rotation.set(-0.32, 0, 0);
+  }
+
+  /**
+   * Extending forearms forward to pass a book, scroll, or dinar pouch.
+   */
+  public setHandOver(t: number, phase = 0) {
+    this.setIdle(t, phase);
+    const pulse = Math.sin(t * 4.5 + phase) * 0.06;
+    this.bodyGroup.rotation.x = 0.14;
+    this.headGroup.rotation.x = 0.08;
+    this.leftShoulder.rotation.set(-0.95 + pulse, 0.28, 0.12);
+    this.rightShoulder.rotation.set(-0.95 + pulse, -0.28, -0.12);
+    this.leftElbow.rotation.set(-0.42, 0, 0);
+    this.rightElbow.rotation.set(-0.42, 0, 0);
+  }
+
+  /**
+   * Seated reading pose holding a book in front of chest.
+   */
+  public setSeatedRead(t: number, phase = 0) {
+    this.setSit(t, phase);
+    this.bodyGroup.rotation.x = 0.10;
+    this.headGroup.rotation.x = 0.22 + Math.sin(t * 2.0 + phase) * 0.04;
+    this.headGroup.rotation.y = Math.sin(t * 1.7 + phase) * 0.10;
+    this.leftShoulder.rotation.set(-0.74, 0.34, 0.14);
+    this.rightShoulder.rotation.set(-0.74, -0.34, -0.14);
+    this.leftElbow.rotation.set(-0.82, 0, 0);
+    this.rightElbow.rotation.set(-0.82, 0, 0);
   }
 }

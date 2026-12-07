@@ -15,9 +15,12 @@ import {
   applyFastBeatCamera,
   buildAbbasidHallRoom,
   createBookMesh,
+  createBookStackMesh,
   createBookshelf,
   createOilLamp,
+  createOpenBookMesh,
   createQuestionMarkMesh,
+  createQuillPenMesh,
   createScrollMesh,
   createTableWithLegs,
   createWoodenStool,
@@ -87,16 +90,19 @@ export function createPatronLanguageRomanWorld(): SceneController {
 
   const caliph = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
   caliph.root.position.set(-9.0, 0, -1.52);
+  caliph.chestPropGroup.add(createScrollMesh(0.45, 0.055));
   scene.add(caliph.root);
 
   const patronLeft = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
   patronLeft.root.position.set(-11.0, 0, -0.1);
   patronLeft.root.rotation.y = Math.PI * 0.42;
+  patronLeft.chestPropGroup.add(createOpenBookMesh(0x2f6343));
   scene.add(patronLeft.root);
 
   const patronRight = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'talking' });
   patronRight.root.position.set(-7.0, 0, -0.1);
   patronRight.root.rotation.y = -Math.PI * 0.42;
+  patronRight.rightHandGroup.add(createQuillPenMesh());
   scene.add(patronRight.root);
 
   const discSpecs = [
@@ -136,6 +142,8 @@ export function createPatronLanguageRomanWorld(): SceneController {
 
   const hunainMid = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
   hunainMid.root.position.set(0, 0, -1.36);
+  hunainMid.chestPropGroup.add(createOpenBookMesh(0x8b261d));
+  hunainMid.rightHandGroup.add(createQuillPenMesh());
   scene.add(hunainMid.root);
 
   const langSpecs = [
@@ -179,6 +187,8 @@ export function createPatronLanguageRomanWorld(): SceneController {
 
   const galen = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'hairCap', expression: 'focused' });
   galen.root.position.set(9.0, 0.14, -1.48);
+  galen.rightHandGroup.add(createQuillPenMesh());
+  galen.chestPropGroup.add(createOpenBookMesh(0x991b1b));
   scene.add(galen.root);
 
   const galenCodex = createBookMesh(0.75, 0.18, 0.56, 0x991b1b, true);
@@ -195,7 +205,7 @@ export function createPatronLanguageRomanWorld(): SceneController {
 
   const update = (t: number) => {
     caliph.setExplain(t, 0.2);
-    patronLeft.setTalk(t, 0.8);
+    patronLeft.setHoldRead(t, 0.8);
     patronRight.setPoint(t, 1, 1.2);
     discCards.forEach((c, idx) => {
       const s = springOut(t, discSpecs[idx].start, 0.45);
@@ -203,7 +213,8 @@ export function createPatronLanguageRomanWorld(): SceneController {
       c.scale.set(1, Math.max(0.001, s), 1);
     });
 
-    hunainMid.setExplain(t, 0.4);
+    if (t < 11.2) hunainMid.setHoldRead(t, 0.4);
+    else hunainMid.setExplain(t, 0.4);
     langPlaques.forEach((p, idx) => {
       const s = springOut(t, langSpecs[idx].start, 0.4);
       p.visible = s > 0.01;
@@ -211,42 +222,60 @@ export function createPatronLanguageRomanWorld(): SceneController {
       p.position.y = 2.25 + Math.sin(t * 2.5 + idx) * 0.05;
     });
 
-    galen.setTalk(t, 0.5);
+    galen.setHoldRead(t, 0.5);
     galenCodex.rotation.y = t * 0.9;
     galenCodex.position.y = 1.32 + Math.sin(t * 2.8) * 0.08;
 
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 7.8,
+        end: 3.8,
         transDur: 0,
-        posStart: [-9.0, 2.65, 5.2],
-        posEnd: [-8.2, 2.65, 5.2],
-        lookStart: [-9.0, 1.3, -0.3],
-        lookEnd: [-9.0, 1.3, -0.3],
+        posStart: [-9.0, 2.75, 5.4],
+        posEnd: [-8.4, 2.5, 4.7],
+        lookStart: [-9.0, 1.25, -0.3],
+        lookEnd: [-9.0, 1.25, -0.3],
+      },
+      {
+        start: 3.8,
+        end: 7.8,
+        transDur: 0.65,
+        posStart: [-8.6, 2.25, 3.9],
+        posEnd: [-9.4, 2.25, 3.9],
+        lookStart: [-8.9, 1.35, -0.1],
+        lookEnd: [-8.9, 1.35, -0.1],
       },
       {
         start: 7.8,
+        end: 11.5,
+        transDur: 0.85,
+        posStart: [0.0, 2.45, 4.5],
+        posEnd: [0.6, 2.35, 3.9],
+        lookStart: [0.0, 1.5, -0.4],
+        lookEnd: [0.0, 1.5, -0.4],
+      },
+      {
+        start: 11.5,
         end: 15.8,
-        transDur: 0.95,
-        posStart: [0.0, 2.4, 4.6],
-        posEnd: [0.8, 2.4, 4.6],
-        lookStart: [0.0, 1.55, -0.4],
-        lookEnd: [0.0, 1.55, -0.4],
+        transDur: 0.65,
+        posStart: [-0.8, 2.5, 4.7],
+        posEnd: [0.8, 2.5, 4.7],
+        lookStart: [0.0, 1.7, -0.4],
+        lookEnd: [0.0, 1.7, -0.4],
       },
       {
         start: 15.8,
-        end: 21.0,
-        transDur: 0.95,
+        end: 20.8,
+        transDur: 0.9,
         posStart: [9.0, 2.45, 4.8],
-        posEnd: [9.6, 2.45, 4.8],
+        posEnd: [9.7, 2.35, 4.4],
         lookStart: [9.0, 1.5, -0.4],
         lookEnd: [9.0, 1.5, -0.4],
       },
       {
-        start: 21.0,
+        start: 20.8,
         end: 26.0,
-        transDur: 0.7,
+        transDur: 0.65,
         posStart: [9.2, 2.0, 2.8],
         posEnd: [8.8, 2.0, 2.8],
         lookStart: [9.0, 1.65, -1.2],
@@ -301,6 +330,7 @@ export function createAlexandriaCopiesWorld(): SceneController {
 
   const lecturer = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
   lecturer.root.position.set(-5.5, 0, -1.7);
+  lecturer.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
   scene.add(lecturer.root);
 
   const studentWriters: BeanCharacter[] = [];
@@ -330,6 +360,7 @@ export function createAlexandriaCopiesWorld(): SceneController {
     });
     st.root.position.set(sx, -0.02, 1.66);
     st.root.rotation.y = Math.PI;
+    st.rightHandGroup.add(createQuillPenMesh());
     scene.add(st.root);
     studentWriters.push(st);
   }
@@ -357,14 +388,24 @@ export function createAlexandriaCopiesWorld(): SceneController {
   const scholarR = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'confused' });
   scholarR.root.position.set(5.5, 0, -1.65);
   scene.add(scholarR.root);
+  const alexQ = createQuestionMarkMesh(0xfacc15);
+  alexQ.position.set(6.95, 1.65, -0.2);
+  alexQ.scale.setScalar(0.65);
+  scene.add(alexQ);
 
   const update = (t: number) => {
-    lecturer.setExplain(t, 0.3);
+    lecturer.setHoldRead(t, 0.3);
     studentWriters.forEach((st, i) => st.setSitWrite(t, i * 0.5));
-    scholarR.setPoint(t, 1, 0.3);
+    if (t < 12.0) scholarR.setPoint(t, 1, 0.3);
+    else scholarR.setShrug(t, 0.3);
+
+    const qPop = springOut(t, 12.2, 0.4);
+    alexQ.visible = qPop > 0.02;
+    alexQ.scale.setScalar(Math.max(0.01, qPop * 0.65));
+    alexQ.rotation.y = t * 2.2;
 
     copyStack.forEach((bk, idx) => {
-      const s = springOut(t, 8.3 + idx * 0.28, 0.3);
+      const s = springOut(t, 8.3 + idx * 0.25, 0.28);
       bk.visible = s > 0.02;
       bk.scale.setScalar(Math.max(0.001, s));
     });
@@ -372,21 +413,39 @@ export function createAlexandriaCopiesWorld(): SceneController {
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 7.8,
+        end: 4.4,
         transDur: 0,
-        posStart: [-5.5, 2.75, 5.2],
-        posEnd: [-4.7, 2.75, 5.2],
+        posStart: [-5.5, 2.75, 5.3],
+        posEnd: [-4.8, 2.65, 5.1],
         lookStart: [-5.5, 1.35, -0.2],
         lookEnd: [-5.5, 1.35, -0.2],
       },
       {
+        start: 4.4,
+        end: 7.8,
+        transDur: 0.7,
+        posStart: [-4.6, 3.85, 0.6],
+        posEnd: [-4.2, 4.15, -0.2],
+        lookStart: [-4.3, 4.18, -2.7],
+        lookEnd: [-4.3, 4.18, -2.7],
+      },
+      {
         start: 7.8,
+        end: 12.0,
+        transDur: 0.8,
+        posStart: [4.8, 2.35, 3.9],
+        posEnd: [5.4, 2.4, 4.0],
+        lookStart: [5.0, 1.3, -0.2],
+        lookEnd: [5.2, 1.35, -0.2],
+      },
+      {
+        start: 12.0,
         end: 16.0,
-        transDur: 0.9,
-        posStart: [5.5, 2.35, 3.85],
-        posEnd: [6.0, 2.35, 3.85],
-        lookStart: [5.5, 1.25, -0.35],
-        lookEnd: [5.5, 1.25, -0.35],
+        transDur: 0.65,
+        posStart: [6.4, 2.25, 3.2],
+        posEnd: [5.8, 2.35, 3.6],
+        lookStart: [6.3, 1.3, -0.3],
+        lookEnd: [6.2, 1.3, -0.3],
       },
     ]);
   };
@@ -445,10 +504,12 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
     { armor: 'byzantineBlue' as const, x: -10.3, z: -0.2, ry: 1.1 },
     { armor: 'enemyGreen' as const, x: -8.5, z: -1.52, ry: 0.0 },
     { armor: 'enemyBrown' as const, x: -6.7, z: -0.2, ry: -1.1 },
-  ].map((b) => {
+  ].map((b, idx) => {
     const ch = new BeanCharacter({ armor: b.armor, headgear: 'turban', expression: 'talking' });
     ch.root.position.set(b.x, 0, b.z);
     ch.root.rotation.y = b.ry;
+    if (idx === 0) ch.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
+    if (idx === 2) ch.rightHandGroup.add(createQuillPenMesh());
     scene.add(ch.root);
     return ch;
   });
@@ -462,6 +523,8 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
   scene.add(syriacBook);
   const docChar = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
   docChar.root.position.set(0, 0, -1.45);
+  docChar.rightHandGroup.add(createQuillPenMesh());
+  docChar.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
   scene.add(docChar.root);
 
   // Bay 3 (x = +8.5): 3 Stakeholders Shaping a Book's Fate (Pencari, Pembiaya, Pembaca)
@@ -477,46 +540,60 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
   const seeker = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
   seeker.root.position.set(6.6, 0, 0.25);
   seeker.root.rotation.y = 0.95;
+  seeker.chestPropGroup.add(createScrollMesh(0.42, 0.055));
   scene.add(seeker.root);
 
   const financier = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
   financier.root.position.set(8.5, 0, -1.85);
+  const coinPouch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 12), goldMat);
+  addInkOutline(coinPouch, 1.05);
+  financier.chestPropGroup.add(coinPouch);
   scene.add(financier.root);
 
   const reader = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
   reader.root.position.set(10.4, 0, 0.25);
   reader.root.rotation.y = -0.95;
+  reader.chestPropGroup.add(createOpenBookMesh(0x8b261d));
   scene.add(reader.root);
 
   const update = (t: number) => {
     gear1.rotation.z = t * 1.4;
     gear2.rotation.z = -t * 1.9;
-    bBrothers[0].setExplain(t, 0.2);
+    bBrothers[0].setHoldRead(t, 0.2);
     bBrothers[1].setPoint(t, 1, 0.6);
     bBrothers[2].setTalk(t, 1.1);
 
-    docChar.setInspectLean(t, 0.4);
+    docChar.setHoldRead(t, 0.4);
 
     fateBook.rotation.y = t * 0.9;
     fateBook.position.y = 1.48 + Math.sin(t * 2.6) * 0.08;
     seeker.setPoint(t, 1, 0.2);
-    financier.setExplain(t, 0.8);
-    reader.setTalk(t, 1.4);
+    financier.setHandOver(t, 0.8);
+    reader.setHoldRead(t, 1.4);
 
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 8.4,
+        end: 4.2,
         transDur: 0,
-        posStart: [-8.5, 2.55, 4.9],
-        posEnd: [-7.9, 2.55, 4.9],
-        lookStart: [-8.5, 1.35, -0.3],
-        lookEnd: [-8.5, 1.35, -0.3],
+        posStart: [-8.5, 2.6, 5.0],
+        posEnd: [-8.0, 2.3, 4.2],
+        lookStart: [-8.5, 1.3, -0.3],
+        lookEnd: [-8.5, 1.25, -0.3],
+      },
+      {
+        start: 4.2,
+        end: 8.4,
+        transDur: 0.65,
+        posStart: [-7.9, 2.35, 4.3],
+        posEnd: [-8.9, 2.45, 4.6],
+        lookStart: [-8.5, 1.3, -0.3],
+        lookEnd: [-8.5, 1.3, -0.3],
       },
       {
         start: 8.4,
         end: 12.6,
-        transDur: 0.9,
+        transDur: 0.85,
         posStart: [0.0, 2.25, 3.8],
         posEnd: [0.45, 2.25, 3.8],
         lookStart: [0.0, 1.25, -0.4],
@@ -524,7 +601,7 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
       },
       {
         start: 12.6,
-        end: 17.5,
+        end: 16.2,
         transDur: 0.7,
         posStart: [8.5, 2.65, 5.6],
         posEnd: [8.1, 2.65, 5.6],
@@ -532,21 +609,21 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
         lookEnd: [8.5, 1.3, -0.3],
       },
       {
-        start: 17.5,
-        end: 21.0,
-        transDur: 0.65,
+        start: 16.2,
+        end: 20.5,
+        transDur: 0.6,
         posStart: [6.4, 2.0, 3.4],
-        posEnd: [7.6, 2.0, 3.4],
-        lookStart: [7.5, 1.3, -0.3],
-        lookEnd: [7.5, 1.3, -0.3],
+        posEnd: [8.5, 2.15, 3.2],
+        lookStart: [7.2, 1.3, -0.5],
+        lookEnd: [8.5, 1.3, -0.9],
       },
       {
-        start: 21.0,
+        start: 20.5,
         end: 24.8,
-        transDur: 0.75,
-        posStart: [8.3, 2.45, 5.0],
-        posEnd: [8.8, 2.45, 5.0],
-        lookStart: [8.5, 1.35, -0.3],
+        transDur: 0.65,
+        posStart: [9.8, 2.1, 3.6],
+        posEnd: [8.7, 2.45, 5.2],
+        lookStart: [9.6, 1.3, -0.2],
         lookEnd: [8.5, 1.35, -0.3],
       },
     ]);
@@ -604,6 +681,7 @@ export function createRisalahCatalogueWorld(): SceneController {
 
   const ali = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused' });
   ali.root.position.set(-5.5, 0, -1.32);
+  ali.chestPropGroup.add(createScrollMesh(0.44, 0.055));
   scene.add(ali.root);
 
   const querySpecs = [
@@ -646,6 +724,7 @@ export function createRisalahCatalogueWorld(): SceneController {
   scene.add(stool);
   const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
   hunain.root.position.set(5.5, -0.02, -1.35);
+  hunain.rightHandGroup.add(createQuillPenMesh());
   scene.add(hunain.root);
 
   // 3 Status Stacks: Lengkap (Green), Sebagian (Amber), Belum Ditemukan (Glowing Ghost)
@@ -690,17 +769,19 @@ export function createRisalahCatalogueWorld(): SceneController {
     });
 
     hunain.setSitWrite(t, 0.5);
+    const unroll = THREE.MathUtils.clamp((t - 12.8) / 2.4, 0.2, 1.0);
+    longScroll.scale.x = unroll;
     greenStack.forEach((b, i) => {
-      const s = springOut(t, 24.5 + i * 0.25, 0.35);
+      const s = springOut(t, 24.5 + i * 0.22, 0.32);
       b.visible = s > 0.01;
       b.scale.setScalar(Math.max(0.001, s));
     });
     amberStack.forEach((b, i) => {
-      const s = springOut(t, 26.8 + i * 0.3, 0.35);
+      const s = springOut(t, 26.8 + i * 0.25, 0.32);
       b.visible = s > 0.01;
       b.scale.setScalar(Math.max(0.001, s));
     });
-    const mPop = springOut(t, 29.0, 0.45);
+    const mPop = springOut(t, 29.0, 0.4);
     missingBox.visible = mPop > 0.01;
     missingBox.scale.setScalar(Math.max(0.001, mPop));
     qM.rotation.y = t * 2.2;
@@ -708,30 +789,75 @@ export function createRisalahCatalogueWorld(): SceneController {
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 13.0,
+        end: 4.6,
         transDur: 0,
-        posStart: [-5.5, 2.35, 4.35],
-        posEnd: [-4.9, 2.35, 4.35],
+        posStart: [-5.5, 2.45, 4.5],
+        posEnd: [-4.9, 2.25, 3.8],
         lookStart: [-5.5, 1.3, -0.2],
         lookEnd: [-5.5, 1.3, -0.2],
       },
       {
-        start: 13.0,
-        end: 23.8,
-        transDur: 1.0,
-        posStart: [5.5, 2.65, 5.2],
-        posEnd: [6.1, 2.65, 5.2],
-        lookStart: [5.5, 1.2, -0.2],
+        start: 4.6,
+        end: 9.0,
+        transDur: 0.65,
+        posStart: [-6.4, 2.15, 3.5],
+        posEnd: [-5.2, 2.15, 3.6],
+        lookStart: [-5.8, 1.35, 0.0],
+        lookEnd: [-5.2, 1.35, 0.0],
+      },
+      {
+        start: 9.0,
+        end: 12.8,
+        transDur: 0.6,
+        posStart: [-4.3, 2.15, 3.5],
+        posEnd: [-5.1, 2.35, 4.2],
+        lookStart: [-4.5, 1.35, 0.0],
+        lookEnd: [-5.4, 1.35, -0.1],
+      },
+      {
+        start: 12.8,
+        end: 16.0,
+        transDur: 0.75,
+        posStart: [3.2, 2.45, 4.6],
+        posEnd: [6.4, 2.55, 5.2],
+        lookStart: [4.2, 1.15, -0.2],
         lookEnd: [5.5, 1.2, -0.2],
       },
       {
-        start: 23.8,
+        start: 16.0,
+        end: 20.5,
+        transDur: 0.65,
+        posStart: [6.2, 2.35, 4.2],
+        posEnd: [4.8, 2.45, 4.6],
+        lookStart: [5.5, 1.25, -0.3],
+        lookEnd: [5.5, 1.25, -0.3],
+      },
+      {
+        start: 20.5,
+        end: 24.5,
+        transDur: 0.65,
+        posStart: [4.4, 2.3, 4.3],
+        posEnd: [5.5, 2.45, 4.8],
+        lookStart: [5.2, 1.2, -0.2],
+        lookEnd: [5.5, 1.2, -0.2],
+      },
+      {
+        start: 24.5,
+        end: 28.5,
+        transDur: 0.6,
+        posStart: [3.6, 2.05, 3.5],
+        posEnd: [5.5, 2.1, 3.6],
+        lookStart: [3.8, 1.15, 0.2],
+        lookEnd: [5.4, 1.15, 0.2],
+      },
+      {
+        start: 28.5,
         end: 32.5,
-        transDur: 0.75,
-        posStart: [5.5, 2.2, 4.15],
-        posEnd: [5.1, 2.2, 4.15],
-        lookStart: [5.5, 1.25, 0.15],
-        lookEnd: [5.5, 1.25, 0.15],
+        transDur: 0.6,
+        posStart: [7.2, 2.1, 3.6],
+        posEnd: [5.6, 2.25, 4.25],
+        lookStart: [7.2, 1.25, 0.2],
+        lookEnd: [5.6, 1.25, 0.15],
       },
     ]);
   };
@@ -792,7 +918,22 @@ export function createForensicWorkbenchWorld(): SceneController {
 
   const hunain = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused' });
   hunain.root.position.set(-5.0, 0, -1.32);
+  hunain.rightHandGroup.add(createQuillPenMesh());
   scene.add(hunain.root);
+
+  const greekRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.55, 0.04, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  greekRing.rotation.x = Math.PI / 2;
+  greekRing.position.set(-6.15, 0.85, -0.05);
+  const syriacRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.55, 0.04, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  syriacRing.rotation.x = Math.PI / 2;
+  syriacRing.position.set(-3.85, 0.85, -0.05);
+  scene.add(greekRing, syriacRing);
 
   const diagSpecs = [
     { num: '01', title: 'TERLEWAT?', sub: 'Penyalin melewatkan', accent: '#EF4444', x: -6.4, start: 11.0 },
@@ -840,15 +981,22 @@ export function createForensicWorkbenchWorld(): SceneController {
   const doc1 = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
   doc1.root.position.set(2.9, 0, 0.25);
   doc1.root.rotation.y = 0.55;
+  doc1.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
   scene.add(doc1.root);
 
   const doc2 = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'worried' });
   doc2.root.position.set(7.1, 0, 0.25);
   doc2.root.rotation.y = -0.55;
+  doc2.chestPropGroup.add(createOpenBookMesh(0x2f6343));
   scene.add(doc2.root);
 
   const update = (t: number) => {
     hunain.setInspectLean(t, 0.25);
+    greekRing.visible = t >= 1.5 && t <= 5.5;
+    greekRing.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
+    syriacRing.visible = t >= 4.2 && t <= 8.5;
+    syriacRing.scale.setScalar(1 + Math.sin(t * 6 + 1) * 0.08);
+
     diagCards.forEach((c, idx) => {
       const s = springOut(t, diagSpecs[idx].start, 0.4);
       c.visible = s > 0.01;
@@ -858,45 +1006,100 @@ export function createForensicWorkbenchWorld(): SceneController {
     const isMisordered = t >= 25.5 && t <= 33.5;
     badScreen.visible = isMisordered;
     goodScreen.visible = !isMisordered;
-    doc1.setExplain(t, 0.3);
-    doc2.setTalk(t, 1.0);
+    doc1.setHoldRead(t, 0.3);
+    if (isMisordered) doc2.setThrowHandsUp(t, 0.6);
+    else doc2.setHoldRead(t, 1.0);
 
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 10.5,
+        end: 4.5,
         transDur: 0,
-        posStart: [-5.0, 2.45, 4.4],
-        posEnd: [-4.4, 2.45, 4.4],
+        posStart: [-5.6, 2.35, 3.8],
+        posEnd: [-6.15, 2.0, 2.7],
+        lookStart: [-5.4, 1.05, -0.1],
+        lookEnd: [-6.1, 0.95, -0.05],
+      },
+      {
+        start: 4.5,
+        end: 7.8,
+        transDur: 0.6,
+        posStart: [-4.2, 2.05, 2.85],
+        posEnd: [-3.9, 2.0, 2.75],
+        lookStart: [-4.0, 1.0, -0.1],
+        lookEnd: [-3.85, 0.95, -0.05],
+      },
+      {
+        start: 7.8,
+        end: 11.2,
+        transDur: 0.6,
+        posStart: [-5.0, 2.4, 4.4],
+        posEnd: [-4.5, 2.4, 4.4],
         lookStart: [-5.0, 1.25, -0.2],
         lookEnd: [-5.0, 1.25, -0.2],
       },
       {
-        start: 10.5,
+        start: 11.2,
+        end: 14.5,
+        transDur: 0.55,
+        posStart: [-6.2, 1.9, 2.9],
+        posEnd: [-5.6, 1.95, 3.1],
+        lookStart: [-6.2, 1.35, 0.2],
+        lookEnd: [-5.4, 1.35, 0.2],
+      },
+      {
+        start: 14.5,
+        end: 17.8,
+        transDur: 0.5,
+        posStart: [-5.0, 1.9, 3.0],
+        posEnd: [-4.4, 1.95, 3.2],
+        lookStart: [-5.0, 1.35, 0.2],
+        lookEnd: [-4.2, 1.35, 0.2],
+      },
+      {
+        start: 17.8,
         end: 22.0,
-        transDur: 0.7,
-        posStart: [-5.0, 2.1, 3.8],
-        posEnd: [-4.6, 2.1, 3.8],
-        lookStart: [-5.0, 1.3, 0.05],
-        lookEnd: [-5.0, 1.3, 0.05],
+        transDur: 0.55,
+        posStart: [-3.8, 2.0, 3.3],
+        posEnd: [-4.9, 2.35, 4.25],
+        lookStart: [-4.0, 1.35, 0.1],
+        lookEnd: [-5.0, 1.3, 0.0],
       },
       {
         start: 22.0,
-        end: 31.5,
-        transDur: 1.0,
-        posStart: [5.0, 2.45, 4.8],
-        posEnd: [5.4, 2.45, 4.8],
-        lookStart: [5.0, 1.9, -1.2],
-        lookEnd: [5.0, 1.9, -1.2],
+        end: 26.2,
+        transDur: 0.85,
+        posStart: [5.0, 2.4, 4.7],
+        posEnd: [5.4, 2.3, 4.2],
+        lookStart: [5.0, 1.95, -1.5],
+        lookEnd: [5.0, 2.05, -1.6],
       },
       {
-        start: 31.5,
+        start: 26.2,
+        end: 31.2,
+        transDur: 0.65,
+        posStart: [5.0, 2.25, 3.65],
+        posEnd: [5.4, 2.25, 3.9],
+        lookStart: [5.0, 2.0, -1.2],
+        lookEnd: [5.4, 1.85, -1.0],
+      },
+      {
+        start: 31.2,
+        end: 35.5,
+        transDur: 0.6,
+        posStart: [6.4, 2.15, 3.7],
+        posEnd: [4.6, 2.25, 4.2],
+        lookStart: [5.8, 1.65, -0.5],
+        lookEnd: [5.0, 1.75, -0.8],
+      },
+      {
+        start: 35.5,
         end: 40.5,
-        transDur: 0.75,
-        posStart: [5.0, 2.2, 3.85],
-        posEnd: [4.6, 2.2, 3.85],
-        lookStart: [5.0, 1.7, -0.8],
-        lookEnd: [5.0, 1.7, -0.8],
+        transDur: 0.65,
+        posStart: [4.8, 2.2, 4.0],
+        posEnd: [5.5, 2.4, 4.8],
+        lookStart: [5.0, 1.65, -0.8],
+        lookEnd: [5.0, 1.65, -0.8],
       },
     ]);
   };

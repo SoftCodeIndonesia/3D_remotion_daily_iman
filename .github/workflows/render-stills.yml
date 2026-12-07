@@ -32,7 +32,7 @@ jobs:
       - name: Render all 12 preview stills across Chapters 1-6
         run: |
           mkdir -p out
-          for f in 795 1710 2100 3450 4350 5650 6300 7800 8450 9550 10450 11250; do
+          for f in 2100 2640 3450 4260 5650 6760 6940 7380 8025 8450 10450 11010; do
             echo "=== Rendering still frame ${f} ==="
             npx remotion still .remotion-bundle FullEpisode "out/full-still-${f}.jpg" \
               --frame="$f" \

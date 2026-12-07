@@ -1187,6 +1187,196 @@ export function buildRoundCityBaghdadBase(
 }
 
 /**
+ * Compact V-shaped open codex ready for BeanCharacter.chestPropGroup (local +Z).
+ */
+export function createOpenBookMesh(coverColor = 0x8b261d): THREE.Group {
+  const g = new THREE.Group();
+  const coverMat = new THREE.MeshStandardMaterial({ color: coverColor, roughness: 0.65 });
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e0, roughness: 0.85 });
+  const inkLineMat = new THREE.MeshBasicMaterial({ color: 0x4b3b2a });
+
+  for (const side of [-1, 1]) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.02, 0.27), coverMat);
+    board.position.set(side * 0.095, -0.008, 0);
+    board.rotation.z = side * 0.24;
+    addInkOutline(board, 1.05);
+    g.add(board);
+
+    const page = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.022, 0.24), pageMat);
+    page.position.set(side * 0.092, 0.006, 0);
+    page.rotation.z = side * 0.24;
+    g.add(page);
+
+    for (let li = 0; li < 4; li++) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.012), inkLineMat);
+      strip.rotation.x = -Math.PI / 2;
+      strip.rotation.y = side * 0.24;
+      strip.position.set(side * 0.092, 0.022, -0.075 + li * 0.05);
+      g.add(strip);
+    }
+  }
+
+  // Tilt slightly toward the reader's face
+  g.rotation.x = 0.55;
+  return g;
+}
+
+/**
+ * Neat alternating stack of books ready for BeanCharacter.chestPropGroup.
+ */
+export function createBookStackMesh(count = 3, seed = 1): THREE.Group {
+  const g = new THREE.Group();
+  const rand = mulberry32(seed);
+  const colors = [0x8b261d, 0x1e4e79, 0x2f6343, 0xb45309, 0x4c1d95];
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf4ebd9, roughness: 0.85 });
+
+  for (let i = 0; i < count; i++) {
+    const row = new THREE.Group();
+    const bw = 0.34 - i * 0.012;
+    const bd = 0.25 - i * 0.008;
+    const covMat = new THREE.MeshStandardMaterial({
+      color: colors[(i + Math.floor(rand() * 5)) % colors.length],
+      roughness: 0.72,
+    });
+    const cov = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.068, bd), covMat);
+    addInkOutline(cov, 1.045);
+    const pg = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.94, 0.05, bd * 0.92), pageMat);
+    pg.position.x = 0.01;
+    row.add(cov, pg);
+    row.position.y = i * 0.072;
+    row.rotation.y = (rand() - 0.5) * 0.26;
+    g.add(row);
+  }
+  return g;
+}
+
+/**
+ * Reed & feather quill pen mounted in BeanCharacter.rightHandGroup.
+ */
+export function createQuillPenMesh(): THREE.Group {
+  const g = new THREE.Group();
+  const reed = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.01, 0.005, 0.28, 8),
+    new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.75 })
+  );
+  reed.position.y = 0.05;
+  const vane = new THREE.Mesh(
+    new THREE.ConeGeometry(0.032, 0.14, 6),
+    new THREE.MeshStandardMaterial({ color: 0xfaf5eb, roughness: 0.82 })
+  );
+  vane.scale.set(0.35, 1.0, 1.2);
+  vane.position.y = 0.17;
+  g.add(reed, vane);
+  g.rotation.set(Math.PI * 0.35, 0, -0.25);
+  return g;
+}
+
+/**
+ * Monumental floor-to-ceiling bookcase with rolling wooden ladder.
+ * Uses instanced/shared book boxes without heavy per-book outlines for SwANGLE speed.
+ */
+export function createTallCeilingShelf(
+  width: number,
+  height: number,
+  woodMat: THREE.Material,
+  seed = 1
+): THREE.Group {
+  const g = new THREE.Group();
+  const rand = mulberry32(seed);
+  const depth = 0.78;
+  const sideThick = 0.14;
+
+  // Backboard & outer frame
+  const back = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.08), woodMat);
+  back.position.set(0, height / 2, -depth / 2);
+  back.receiveShadow = true;
+  g.add(back);
+
+  for (const sx of [-width / 2 + sideThick / 2, 0, width / 2 - sideThick / 2]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(sideThick, height, depth), woodMat);
+    post.position.set(sx, height / 2, 0);
+    if (sx !== 0) addInkOutline(post, 1.015);
+    g.add(post);
+  }
+
+  // Crown & plinth cornices
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(width + 0.25, 0.28, depth + 0.14), woodMat);
+  crown.position.set(0, height - 0.14, 0.04);
+  addInkOutline(crown, 1.018);
+  g.add(crown);
+
+  const numTiers = Math.max(5, Math.round(height / 1.25));
+  const tierH = (height - 0.4) / numTiers;
+  const palette = [0x8b261d, 0x1e4e79, 0x2f6343, 0xb45309, 0x4c1d95, 0x92400e, 0x0f766e];
+  const bookMats = palette.map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 })
+  );
+  const scrollMat = new THREE.MeshStandardMaterial({ color: 0xf4e3c1, roughness: 0.82 });
+
+  const shelfGeo = new THREE.BoxGeometry(width - 0.1, 0.08, depth);
+  const unitBookGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  for (let t = 0; t < numTiers; t++) {
+    const sy = 0.2 + t * tierH;
+    const plank = new THREE.Mesh(shelfGeo, woodMat);
+    plank.position.set(0, sy, 0);
+    g.add(plank);
+
+    // Fill left & right bays with dense colorful books & scrolls
+    for (const bayCenter of [-width * 0.25, width * 0.25]) {
+      const bayW = width * 0.44;
+      let cursorX = bayCenter - bayW * 0.48;
+      const maxX = bayCenter + bayW * 0.48;
+      while (cursorX < maxX - 0.18) {
+        if (rand() < 0.12) {
+          // Horizontal scroll stack
+          const r = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.34, 8), scrollMat);
+          r.rotation.x = Math.PI / 2;
+          r.position.set(cursorX + 0.1, sy + 0.11, 0.14);
+          g.add(r);
+          cursorX += 0.22;
+        } else {
+          const bw = 0.11 + rand() * 0.08;
+          const bh = tierH * (0.58 + rand() * 0.26);
+          const bd = 0.44 + rand() * 0.12;
+          const bMesh = new THREE.Mesh(
+            unitBookGeo,
+            bookMats[Math.floor(rand() * bookMats.length)]
+          );
+          bMesh.scale.set(bw, bh, bd);
+          bMesh.position.set(cursorX + bw * 0.5, sy + 0.04 + bh * 0.5, 0.08);
+          bMesh.rotation.z = (rand() - 0.5) * 0.08;
+          g.add(bMesh);
+          cursorX += bw + 0.025 + rand() * 0.04;
+        }
+      }
+    }
+  }
+
+  // Tall wooden library ladder leaning cleanly in front of shelf
+  const ladderH = height * 0.84;
+  const ladderGroup = new THREE.Group();
+  ladderGroup.position.set(width * 0.22, 0, depth * 0.5 + 0.48);
+  ladderGroup.rotation.x = -0.11;
+  for (const lx of [-0.32, 0.32]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, ladderH, 0.09), woodMat);
+    rail.position.set(lx, ladderH / 2, 0);
+    addInkOutline(rail, 1.03);
+    ladderGroup.add(rail);
+  }
+  const rungCount = Math.floor(ladderH / 0.55);
+  for (let r = 1; r <= rungCount; r++) {
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.64, 8), woodMat);
+    rung.rotation.z = Math.PI / 2;
+    rung.position.y = r * 0.55;
+    ladderGroup.add(rung);
+  }
+  g.add(ladderGroup);
+
+  return g;
+}
+
+/**
  * Safe GPU memory disposal for inactive scenes during FullEpisode rendering.
  * Keeps cached procedural CanvasTextures intact so cache entries stay valid.
  */
