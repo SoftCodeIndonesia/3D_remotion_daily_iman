@@ -1,4 +1,4 @@
-name: Render Short Preview Clip (Fast Cloud Loop)
+name: Render Short Preview Clip (4 Parallel Chunks + Stills)
 
 on:
   push:
@@ -32,74 +32,115 @@ on:
         default: 'preview-dialog-lengkap.mp4'
 
 jobs:
-  preview:
-    name: Render Short Preview Clip + Stills
+  plan:
+    name: 1. Plan 4 Preview Chunks
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.calc.outputs.matrix }}
+    steps:
+      - name: Calculate 4 chunks
+        id: calc
+        run: |
+          node -e '
+            const fs = require("fs");
+            const startF = parseInt("${{ inputs.startFrame || '678' }}", 10);
+            const endF = parseInt("${{ inputs.endFrame || '900' }}", 10);
+            const total = endF - startF + 1;
+            const n = 4;
+            const base = Math.floor(total / n);
+            const rem = total % n;
+            const include = [];
+            let cur = startF;
+            for (let i = 0; i < n; i++) {
+              const cnt = base + (i < rem ? 1 : 0);
+              include.push({ chunk: String(i).padStart(2, "0"), start: cur, end: cur + cnt - 1 });
+              cur += cnt;
+            }
+            const matrix = JSON.stringify({ include });
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\n`);
+          '
+
+  stills:
+    name: 2a. Render Key Stills
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-
-      - name: Install dependencies (npm ci)
-        run: npm ci
-
-      - name: Ensure Chrome Headless Shell
-        run: npx remotion browser ensure
-
-      - name: Check FFmpeg
-        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-
-      - name: Bundle Remotion project once
-        run: npx remotion bundle src/index.ts --out-dir=.remotion-bundle
-
-      - name: Render key stills + short frame range + mux audio slice
-        run: |
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - run: npx remotion bundle src/index.ts --out-dir=.remotion-bundle
+      - run: |
           mkdir -p out
-          START_FRAME="${{ inputs.startFrame || '678' }}"
-          END_FRAME="${{ inputs.endFrame || '900' }}"
-          START_SEC="${{ inputs.startSec || '22.6' }}"
-          DURATION_SEC="${{ inputs.durationSec || '7.43' }}"
-          STILLS="${{ inputs.stills || '710 765 825' }}"
-          OUTPUT_NAME="${{ inputs.outputName || 'preview-dialog-lengkap.mp4' }}"
-
-          for f in $STILLS; do
-            echo "=== Rendering still ${f} ==="
+          for f in ${{ inputs.stills || '710 765 825' }}; do
             npx remotion still .remotion-bundle FullEpisode "out/dialog-still-${f}.jpg" \
-              --frame="$f" \
-              --gl=swangle \
-              --image-format=jpeg \
-              --jpeg-quality=90 \
-              --timeout=120000
+              --frame="$f" --gl=swangle --image-format=jpeg --jpeg-quality=90 --timeout=120000
           done
-          npx remotion render .remotion-bundle FullEpisode "out/clip-raw.mp4" \
-            --frames="${START_FRAME}-${END_FRAME}" \
-            --gl=swangle \
-            --codec=h264 \
-            --pixel-format=yuv420p \
-            --crf=20 \
-            --concurrency=1 \
-            --muted \
-            --timeout=120000
-          ffmpeg -y \
-            -i out/clip-raw.mp4 \
-            -ss "${START_SEC}" \
-            -t "${DURATION_SEC}" \
-            -i public/bayt-al-hikmah-master.m4a \
-            -map 0:v:0 -map 1:a:0 \
-            -c:v copy \
-            -c:a aac -b:a 192k \
-            -shortest \
-            -movflags +faststart \
-            "out/${OUTPUT_NAME}"
-          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-dialog-stills
+          path: out/dialog-still-*.jpg
+          retention-days: 3
 
-      - name: Upload preview-dialog-clip artifact
-        uses: actions/upload-artifact@v4
+  render:
+    name: "2b. Chunk ${{ matrix.chunk }} (${{ matrix.start }}-${{ matrix.end }})"
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - run: |
+          mkdir -p out
+          npx remotion render src/index.ts FullEpisode "out/pchunk-${{ matrix.chunk }}.mp4" \
+            --frames="${{ matrix.start }}-${{ matrix.end }}" \
+            --gl=swangle --codec=h264 --pixel-format=yuv420p --crf=20 \
+            --concurrency=1 --muted --timeout=120000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pchunk-${{ matrix.chunk }}
+          path: out/pchunk-${{ matrix.chunk }}.mp4
+          retention-days: 2
+
+  merge:
+    name: 3. Merge Preview Clip + Stills
+    needs: [render, stills]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pchunk-*
+          path: chunks
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-dialog-stills
+          path: out
+      - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: |
+          mkdir -p out
+          printf "" > chunks/list.txt
+          for i in 00 01 02 03; do
+            echo "file '$(pwd)/chunks/pchunk-${i}.mp4'" >> chunks/list.txt
+          done
+          OUTPUT_NAME="${{ inputs.outputName || 'preview-dialog-lengkap.mp4' }}"
+          ffmpeg -y -f concat -safe 0 -i chunks/list.txt \
+            -ss "${{ inputs.startSec || '22.6' }}" -t "${{ inputs.durationSec || '7.43' }}" \
+            -i public/bayt-al-hikmah-master.m4a \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -shortest -movflags +faststart "out/${OUTPUT_NAME}"
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
         with:
           name: preview-dialog-clip
           path: |

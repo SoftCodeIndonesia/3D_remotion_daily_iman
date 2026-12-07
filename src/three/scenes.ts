@@ -931,8 +931,8 @@ export function createUnifiedBaghdadWorld(): SceneController {
       depthTest: false,
     })
   );
-  speechBubble.position.set(-4.52, plazaY + 2.38, -3.25);
-  speechBubble.scale.set(2.25, 0.94, 1);
+  speechBubble.position.set(-4.56, plazaY + 2.18, -3.25);
+  speechBubble.scale.set(1.92, 0.80, 1);
   speechBubble.visible = false;
   scene.add(speechBubble);
 
@@ -1129,7 +1129,7 @@ export function createUnifiedBaghdadWorld(): SceneController {
       collector.setHandOver(t, 0.4);
       handedScroll.position.set(
         THREE.MathUtils.lerp(-3.92, -4.86, handU),
-        plazaY + 0.95 + Math.sin(handU * Math.PI) * 0.08,
+        plazaY + 0.82 + Math.sin(handU * Math.PI) * 0.04,
         -3.35
       );
       handedScroll.rotation.set(0, Math.PI / 2, 0);
@@ -1148,13 +1148,13 @@ export function createUnifiedBaghdadWorld(): SceneController {
         hunainA.setPoint(t, 1, 0.2);
       }
       collector.setShrug(t, 0.8);
-      handedScroll.position.set(-4.88, plazaY + 0.92, -3.35);
+      handedScroll.position.set(-4.88, plazaY + 0.84, -3.35);
       handedScroll.rotation.set(0.18, Math.PI / 2, 0);
     }
 
     const bPop = springOut(t, 3.85, 0.35) * (1 - THREE.MathUtils.smoothstep(t, 5.75, 6.0));
     speechBubble.visible = bPop > 0.02;
-    speechBubble.scale.set(2.25 * bPop, 0.94 * bPop, 1);
+    speechBubble.scale.set(1.92 * bPop, 0.80 * bPop, 1);
 
     hunainB.setSitWrite(t, 0.6);
     if (t > 9.4) {
@@ -1214,10 +1214,10 @@ export function createUnifiedBaghdadWorld(): SceneController {
         start: 3.7,
         end: 6.0,
         transDur: 0.5,
-        posStart: [-4.4, 1.95, 0.45],
-        posEnd: [-4.25, 2.0, 0.6],
-        lookStart: [-4.35, 1.58, -3.35],
-        lookEnd: [-4.35, 1.62, -3.35],
+        posStart: [-4.35, 1.95, 0.95],
+        posEnd: [-4.22, 1.98, 1.05],
+        lookStart: [-4.35, 1.48, -3.35],
+        lookEnd: [-4.35, 1.50, -3.35],
       },
       {
         start: 6.0,
