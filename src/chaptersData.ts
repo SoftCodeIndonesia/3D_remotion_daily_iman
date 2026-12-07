@@ -272,14 +272,6 @@ export const ALL_HUD_CUES: HudCue[] = [
     topPx: 112,
   },
   {
-    id: 'jawaban-panjang',
-    startFrame: 4165,
-    endFrame: 4250,
-    topText: 'HUNAIN MENULIS',
-    redBanner: '"JAWABANNYA PANJANG"',
-    topPx: 28,
-  },
-  {
     id: 'risalah-katalog',
     startFrame: 4260,
     endFrame: 4530,
@@ -301,14 +293,6 @@ export const ALL_HUD_CUES: HudCue[] = [
     endFrame: 5050,
     topText: 'MEJA BEDAH TEKS',
     redBanner: 'NASKAH YUNANI',
-    topPx: 28,
-  },
-  {
-    id: 'uji-ketelitian',
-    startFrame: 5080,
-    endFrame: 5420,
-    topText: 'UJI KETELITIAN',
-    redBanner: 'ADA BARIS TERLEWAT?',
     topPx: 28,
   },
   {

@@ -6,12 +6,15 @@ import {
   createCarpetTexture,
   createLanguageEmblemTexture,
   createScrollTextTexture,
+  createSpeechBubbleSprite,
   createStatusBoardTexture,
   createTreatmentStepsTexture,
 } from './extraTextures';
 import {
   SceneController,
+  SpeechBubbleCue,
   addSkyDome,
+  animateSpeechBubbles,
   applyFastBeatCamera,
   buildAbbasidHallRoom,
   createBookMesh,
@@ -46,11 +49,11 @@ export function createPatronLanguageRomanWorld(): SceneController {
   scene.add(sun);
 
   buildAbbasidHallRoom(scene, {
-    width: 30,
+    width: 40,
     depth: 14,
     wallZ: -3.8,
-    columnXs: [-13.5, -4.5, 4.5, 13.5],
-    windowXs: [-9.0, 0.0, 9.0],
+    columnXs: [-17.5, -6.5, 4.5, 17.5],
+    windowXs: [-12.0, -1.0, 9.5, 15.0],
   });
 
   const woodMat = new THREE.MeshStandardMaterial({
@@ -104,6 +107,16 @@ export function createPatronLanguageRomanWorld(): SceneController {
   patronRight.root.rotation.y = -Math.PI * 0.42;
   patronRight.rightHandGroup.add(createQuillPenMesh());
   scene.add(patronRight.root);
+
+  const ch2ABubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Terjemahkan', 'Ilmu Kedokteran!', '#B91C1C', 'left'), start: 1.8, end: 3.7, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Karya', 'Filsafat Yunani!', '#0369A1', 'center'), start: 3.8, end: 5.7, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Dan Ilmu', 'Hitung!', '#B45309', 'right'), start: 5.8, end: 7.7, width: 1.65 },
+  ];
+  [[-10.2, 2.25, 0.1], [-9.0, 2.38, -1.3], [-7.5, 2.25, 0.1]].forEach(([bx, by, bz], idx) => {
+    ch2ABubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch2ABubbles[idx].sp);
+  });
 
   const discSpecs = [
     { num: '01', title: 'KEDOKTERAN', sub: 'Ilmu Medis & Terapi', accent: '#EF4444', x: -10.2, start: 1.8 },
@@ -207,6 +220,7 @@ export function createPatronLanguageRomanWorld(): SceneController {
     caliph.setExplain(t, 0.2);
     patronLeft.setHoldRead(t, 0.8);
     patronRight.setPoint(t, 1, 1.2);
+    animateSpeechBubbles(ch2ABubbles, t);
     discCards.forEach((c, idx) => {
       const s = springOut(t, discSpecs[idx].start, 0.45);
       c.visible = s > 0.01;
@@ -229,21 +243,39 @@ export function createPatronLanguageRomanWorld(): SceneController {
     applyFastBeatCamera(camera, t, [
       {
         start: 0.0,
-        end: 3.8,
+        end: 2.2,
         transDur: 0,
         posStart: [-9.0, 2.75, 5.4],
-        posEnd: [-8.4, 2.5, 4.7],
-        lookStart: [-9.0, 1.25, -0.3],
-        lookEnd: [-9.0, 1.25, -0.3],
+        posEnd: [-8.6, 2.6, 4.9],
+        lookStart: [-9.0, 1.35, -0.3],
+        lookEnd: [-9.0, 1.35, -0.3],
       },
       {
-        start: 3.8,
+        start: 2.2,
+        end: 4.0,
+        transDur: 0.55,
+        posStart: [-10.0, 2.25, 3.8],
+        posEnd: [-9.7, 2.25, 3.8],
+        lookStart: [-10.1, 1.45, -0.1],
+        lookEnd: [-10.1, 1.45, -0.1],
+      },
+      {
+        start: 4.0,
+        end: 5.8,
+        transDur: 0.55,
+        posStart: [-9.0, 2.35, 3.7],
+        posEnd: [-8.7, 2.35, 3.7],
+        lookStart: [-9.0, 1.55, -0.9],
+        lookEnd: [-9.0, 1.55, -0.9],
+      },
+      {
+        start: 5.8,
         end: 7.8,
-        transDur: 0.65,
-        posStart: [-8.6, 2.25, 3.9],
-        posEnd: [-9.4, 2.25, 3.9],
-        lookStart: [-8.9, 1.35, -0.1],
-        lookEnd: [-8.9, 1.35, -0.1],
+        transDur: 0.55,
+        posStart: [-7.6, 2.25, 3.8],
+        posEnd: [-8.0, 2.25, 4.0],
+        lookStart: [-7.6, 1.45, -0.1],
+        lookEnd: [-7.7, 1.45, -0.1],
       },
       {
         start: 7.8,
@@ -470,11 +502,11 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
   scene.add(sun);
 
   buildAbbasidHallRoom(scene, {
-    width: 30,
+    width: 40,
     depth: 14,
     wallZ: -3.8,
-    columnXs: [-13.5, -4.5, 4.5, 13.5],
-    windowXs: [-9.0, 0.0, 9.0],
+    columnXs: [-17.5, -6.5, 4.5, 17.5],
+    windowXs: [-12.0, -1.0, 9.5, 15.0],
   });
 
   const woodMat = new THREE.MeshStandardMaterial({
@@ -527,34 +559,65 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
   docChar.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
   scene.add(docChar.root);
 
-  // Bay 3 (x = +8.5): 3 Stakeholders Shaping a Book's Fate (Pencari, Pembiaya, Pembaca)
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, 0.95, 18), woodMat);
-  ped.position.set(8.5, 0.475, -0.2);
-  addInkOutline(ped, 1.03);
-  scene.add(ped);
-
-  const fateBook = createBookMesh(0.72, 0.16, 0.54, 0x8b261d, true);
-  fateBook.position.set(8.5, 1.48, -0.2);
+  // Bay 3 (x = 6.2..15.5): 3 Distinct Simulated Mini-Scenes (1. Pencari, 2. Pembiaya, 3. Pembaca!)
+  const fateBook = createBookMesh(0.76, 0.18, 0.56, 0x8b261d, true);
+  fateBook.position.set(10.2, 2.05, -0.2);
   scene.add(fateBook);
 
-  const seeker = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'talking' });
-  seeker.root.position.set(6.6, 0, 0.25);
-  seeker.root.rotation.y = 0.95;
+  // Stage 3A (x = 6.2): Orang yang mencarinya — searching high shelves holding scroll
+  const shelf3A = createBookshelf(2.3, woodMat, 611, false);
+  shelf3A.group.position.set(6.2, 0, -2.9);
+  scene.add(shelf3A.group);
+  const seeker = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'confused' });
+  seeker.root.position.set(6.2, 0, -1.55);
   seeker.chestPropGroup.add(createScrollMesh(0.42, 0.055));
   scene.add(seeker.root);
 
+  // Stage 3B (x = 10.2): Orang yang sanggup membiayainya — handing gold coin pouch to translator
+  const payTable = createTableWithLegs(2.2, 0.78, 1.1, woodMat);
+  payTable.position.set(10.2, 0, -0.2);
+  scene.add(payTable);
+  const coinCoffer = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.36), goldMat);
+  coinCoffer.position.set(10.2, 0.91, -0.2);
+  addInkOutline(coinCoffer, 1.04);
+  scene.add(coinCoffer);
   const financier = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'talking' });
-  financier.root.position.set(8.5, 0, -1.85);
+  financier.root.position.set(8.85, 0, -0.2);
+  financier.root.rotation.y = Math.PI * 0.45;
   const coinPouch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 12), goldMat);
   addInkOutline(coinPouch, 1.05);
   financier.chestPropGroup.add(coinPouch);
-  scene.add(financier.root);
+  const commScribe = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused', castShadow: false });
+  commScribe.root.position.set(11.55, 0, -0.2);
+  commScribe.root.rotation.y = -Math.PI * 0.45;
+  commScribe.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
+  scene.add(financier.root, commScribe.root);
 
+  // Stage 3C (x = 14.4): Pembaca yang menunggu hasilnya — receiving & eagerly reading finished book
+  const readDesk = createTableWithLegs(2.2, 0.78, 1.1, woodMat);
+  readDesk.position.set(14.4, 0, -0.2);
+  scene.add(readDesk);
+  const redCodex = createBookMesh(0.56, 0.14, 0.42, 0x8b261d, true);
+  redCodex.position.set(14.4, 0.87, -0.2);
+  scene.add(redCodex);
+  const messenger = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'talking', castShadow: false });
+  messenger.root.position.set(13.1, 0, -0.2);
+  messenger.root.rotation.y = Math.PI * 0.45;
   const reader = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
-  reader.root.position.set(10.4, 0, 0.25);
-  reader.root.rotation.y = -0.95;
+  reader.root.position.set(15.7, 0, -0.2);
+  reader.root.rotation.y = -Math.PI * 0.45;
   reader.chestPropGroup.add(createOpenBookMesh(0x8b261d));
-  scene.add(reader.root);
+  scene.add(messenger.root, reader.root);
+
+  const ch2CBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Di mana', 'salinan buku ini?', '#0369A1', 'center'), start: 18.6, end: 20.75, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Saya biayai', 'terjemahannya!', '#B45309', 'left'), start: 20.8, end: 22.65, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Akhirnya', 'bisa dibaca!', '#15803D', 'right'), start: 22.7, end: 24.8, width: 1.85 },
+  ];
+  ch2CBubbles[0].sp.position.set(6.2, 2.22, -1.45);
+  ch2CBubbles[1].sp.position.set(9.75, 2.22, -0.2);
+  ch2CBubbles[2].sp.position.set(14.85, 2.22, -0.2);
+  ch2CBubbles.forEach((b) => scene.add(b.sp));
 
   const update = (t: number) => {
     gear1.rotation.z = t * 1.4;
@@ -565,11 +628,22 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
 
     docChar.setHoldRead(t, 0.4);
 
+    fateBook.visible = t < 18.6;
     fateBook.rotation.y = t * 0.9;
-    fateBook.position.y = 1.48 + Math.sin(t * 2.6) * 0.08;
-    seeker.setPoint(t, 1, 0.2);
+    fateBook.position.y = 2.05 + Math.sin(t * 2.6) * 0.08;
+    seeker.root.rotation.y = t >= 18.6 && t < 20.8 ? Math.PI : 0.25;
+    if (t >= 18.6 && t < 20.8) {
+      seeker.setBrowseShelf(t, 0.2);
+      seeker.root.position.x = 6.2 + Math.sin(t * 2.2) * 0.35;
+    } else {
+      seeker.setHoldRead(t, 0.2);
+      seeker.root.position.x = 6.2;
+    }
     financier.setHandOver(t, 0.8);
-    reader.setHoldRead(t, 1.4);
+    commScribe.setHandOver(t, 0.2);
+    messenger.setHandOver(t, 0.4);
+    reader.setHoldRead(t, 1.1);
+    animateSpeechBubbles(ch2CBubbles, t);
 
     applyFastBeatCamera(camera, t, [
       {
@@ -601,30 +675,39 @@ export function createBanuMusaStakeholdersWorld(): SceneController {
       },
       {
         start: 12.6,
-        end: 16.2,
-        transDur: 0.7,
-        posStart: [8.5, 2.65, 5.6],
-        posEnd: [8.1, 2.65, 5.6],
-        lookStart: [8.5, 1.3, -0.3],
-        lookEnd: [8.5, 1.3, -0.3],
+        end: 18.55,
+        transDur: 0.75,
+        posStart: [10.2, 3.1, 8.4],
+        posEnd: [10.4, 2.9, 7.8],
+        lookStart: [10.2, 1.45, -0.5],
+        lookEnd: [10.2, 1.45, -0.5],
       },
       {
-        start: 16.2,
-        end: 20.5,
-        transDur: 0.6,
-        posStart: [6.4, 2.0, 3.4],
-        posEnd: [8.5, 2.15, 3.2],
-        lookStart: [7.2, 1.3, -0.5],
-        lookEnd: [8.5, 1.3, -0.9],
+        start: 18.55,
+        end: 20.75,
+        transDur: 0.45,
+        posStart: [6.2, 2.05, 2.75],
+        posEnd: [6.4, 2.05, 2.55],
+        lookStart: [6.2, 1.45, -1.6],
+        lookEnd: [6.2, 1.45, -1.6],
       },
       {
-        start: 20.5,
+        start: 20.75,
+        end: 22.65,
+        transDur: 0.45,
+        posStart: [10.1, 2.05, 3.45],
+        posEnd: [10.35, 2.05, 3.25],
+        lookStart: [10.2, 1.42, -0.2],
+        lookEnd: [10.2, 1.42, -0.2],
+      },
+      {
+        start: 22.65,
         end: 24.8,
-        transDur: 0.65,
-        posStart: [9.8, 2.1, 3.6],
-        posEnd: [8.7, 2.45, 5.2],
-        lookStart: [9.6, 1.3, -0.2],
-        lookEnd: [8.5, 1.35, -0.3],
+        transDur: 0.45,
+        posStart: [14.3, 2.05, 3.45],
+        posEnd: [14.55, 2.05, 3.25],
+        lookStart: [14.4, 1.42, -0.2],
+        lookEnd: [14.4, 1.42, -0.2],
       },
     ]);
   };
@@ -759,6 +842,37 @@ export function createRisalahCatalogueWorld(): SceneController {
   lamp.group.position.set(7.9, 0.78, -0.5);
   scene.add(lamp.group);
 
+  // 3 Simulated Actor Reactions Behind Green / Amber / Missing Status Stacks
+  const simComplete = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'focused', castShadow: false });
+  simComplete.root.position.set(3.4, 0, -1.35);
+  simComplete.chestPropGroup.add(createOpenBookMesh(0x2f6343));
+  const simPartial = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused', castShadow: false });
+  simPartial.root.position.set(5.5, 0, -1.65);
+  simPartial.chestPropGroup.add(createScrollMesh(0.4, 0.055));
+  const simMissing = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'confused', castShadow: false });
+  simMissing.root.position.set(7.6, 0, -1.35);
+  scene.add(simComplete.root, simPartial.root, simMissing.root);
+
+  const ch3ABubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Mana yang sudah', 'diterjemahkan?', '#0369A1', 'center'), start: 4.5, end: 8.6, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Mana yang masih', 'menunggu?', '#B45309', 'center'), start: 8.8, end: 12.5, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Jawabannya', 'panjang...', '#B91C1C', 'left'), start: 12.8, end: 15.6, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Naskah Yunani', 'lengkap!', '#15803D', 'center'), start: 24.8, end: 27.1, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Hanya tersedia', 'sebagian...', '#B45309', 'center'), start: 27.2, end: 29.3, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Belum', 'ditemukan!', '#B91C1C', 'right'), start: 29.4, end: 32.5, width: 1.75 },
+  ];
+  [
+    [-5.5, 2.25, -1.2],
+    [-5.5, 2.25, -1.2],
+    [6.1, 2.22, -1.25],
+    [3.4, 2.25, -1.25],
+    [5.5, 2.25, -1.45],
+    [7.4, 2.25, -1.25],
+  ].forEach(([bx, by, bz], idx) => {
+    ch3ABubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch3ABubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     lamp.update(t);
     ali.setInspectLean(t, 0.3);
@@ -769,6 +883,10 @@ export function createRisalahCatalogueWorld(): SceneController {
     });
 
     hunain.setSitWrite(t, 0.5);
+    simComplete.setHoldRead(t, 0.2);
+    simPartial.setInspectLean(t, 0.6);
+    simMissing.setShrug(t, 0.9);
+    animateSpeechBubbles(ch3ABubbles, t);
     const unroll = THREE.MathUtils.clamp((t - 12.8) / 2.4, 0.2, 1.0);
     longScroll.scale.x = unroll;
     greenStack.forEach((b, i) => {
@@ -990,8 +1108,25 @@ export function createForensicWorkbenchWorld(): SceneController {
   doc2.chestPropGroup.add(createOpenBookMesh(0x2f6343));
   scene.add(doc2.root);
 
+  const ch3BBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Ada baris yang', 'terlewat?', '#B91C1C', 'center'), start: 12.8, end: 15.6, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Terjemahan lama', 'keliru?', '#B45309', 'center'), start: 15.7, end: 18.6, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Kalimat perlu', 'disusun ulang!', '#0369A1', 'center'), start: 18.7, end: 21.8, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Urutan terapi', 'keliru!', '#B91C1C', 'right'), start: 26.0, end: 32.8, width: 1.8 },
+  ];
+  [
+    [-5.0, 2.28, -1.2],
+    [-5.0, 2.28, -1.2],
+    [-5.0, 2.28, -1.2],
+    [6.6, 2.22, 0.25],
+  ].forEach(([bx, by, bz], idx) => {
+    ch3BBubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch3BBubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     hunain.setInspectLean(t, 0.25);
+    animateSpeechBubbles(ch3BBubbles, t);
     greekRing.visible = t >= 1.5 && t <= 5.5;
     greekRing.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
     syriacRing.visible = t >= 4.2 && t <= 8.5;

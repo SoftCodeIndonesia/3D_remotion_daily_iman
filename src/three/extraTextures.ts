@@ -1195,14 +1195,15 @@ export function createLanguageEmblemTexture(
 }
 
 /**
- * Crisp white cartoon dialogue speech bubble with bottom-left comic tail pointing at speaker.
+ * Crisp white cartoon dialogue speech bubble with bottom comic tail pointing at speaker.
  */
 export function createSpeechBubbleTexture(
   line1: string,
   line2: string,
-  accentLine2 = '#B91C1C'
+  accentLine2 = '#B91C1C',
+  tailSide: 'left' | 'center' | 'right' = 'left'
 ): THREE.CanvasTexture {
-  const key = `speech_${line1}_${line2}_${accentLine2}`;
+  const key = `speech_${line1}_${line2}_${accentLine2}_${tailSide}`;
   const existing = extraTexCache.get(key);
   if (existing) return existing;
 
@@ -1216,6 +1217,13 @@ export function createSpeechBubbleTexture(
   const bh = 224;
   const r = 42;
 
+  const tailCoords =
+    tailSide === 'right'
+      ? { rBase: 580, tipX: 636, lBase: 516 }
+      : tailSide === 'center'
+        ? { rBase: 420, tipX: 384, lBase: 348 }
+        : { rBase: 252, tipX: 132, lBase: 188 };
+
   const drawBubblePath = (dx: number, dy: number) => {
     ctx.beginPath();
     ctx.moveTo(bx + r + dx, by + dy);
@@ -1223,10 +1231,9 @@ export function createSpeechBubbleTexture(
     ctx.quadraticCurveTo(bx + bw + dx, by + dy, bx + bw + dx, by + r + dy);
     ctx.lineTo(bx + bw + dx, by + bh - r + dy);
     ctx.quadraticCurveTo(bx + bw + dx, by + bh + dy, bx + bw - r + dx, by + bh + dy);
-    // Bottom edge with comic tail notch pointing down-left
-    ctx.lineTo(252 + dx, by + bh + dy);
-    ctx.lineTo(132 + dx, 304 + dy);
-    ctx.lineTo(188 + dx, by + bh + dy);
+    ctx.lineTo(tailCoords.rBase + dx, by + bh + dy);
+    ctx.lineTo(tailCoords.tipX + dx, 304 + dy);
+    ctx.lineTo(tailCoords.lBase + dx, by + bh + dy);
     ctx.lineTo(bx + r + dx, by + bh + dy);
     ctx.quadraticCurveTo(bx + dx, by + bh + dy, bx + dx, by + bh - r + dy);
     ctx.lineTo(bx + dx, by + r + dy);
@@ -1251,12 +1258,32 @@ export function createSpeechBubbleTexture(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#111827';
-  ctx.font = '900 54px "Montserrat", "Poppins", "Arial Black", sans-serif';
+  ctx.font = '900 48px "Montserrat", "Poppins", "Arial Black", sans-serif';
   ctx.fillText(line1, w / 2, 92);
 
   ctx.fillStyle = accentLine2;
-  ctx.font = '900 62px "Montserrat", "Poppins", "Arial Black", sans-serif';
+  ctx.font = '900 54px "Montserrat", "Poppins", "Arial Black", sans-serif';
   ctx.fillText(line2, w / 2, 168);
 
   return finalizeTexture(key, canvas);
+}
+
+/**
+ * Reusable billboarded speech bubble sprite with depthTest disabled.
+ */
+export function createSpeechBubbleSprite(
+  line1: string,
+  line2: string,
+  accentLine2 = '#B91C1C',
+  tailSide: 'left' | 'center' | 'right' = 'left'
+): THREE.Sprite {
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createSpeechBubbleTexture(line1, line2, accentLine2, tailSide),
+      transparent: true,
+      depthTest: false,
+    })
+  );
+  sp.visible = false;
+  return sp;
 }

@@ -9,12 +9,15 @@ import {
   createLatticeWindowTexture,
   createMaharDistancePillSprite,
   createScrollTextTexture,
+  createSpeechBubbleSprite,
   createStatusBoardTexture,
   getSatelliteMapTexture,
 } from './extraTextures';
 import {
   SceneController,
+  SpeechBubbleCue,
   addSkyDome,
+  animateSpeechBubbles,
   applyFastBeatCamera,
   buildAbbasidHallRoom,
   buildRoundCityBaghdadBase,
@@ -697,6 +700,21 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
     vDocs.push(ch);
   }
 
+  // 3 Comic Speech Bubbles over Baghdad Neighborhood Vignettes (42.2..51.3s)
+  const ch4VigBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Dukungan', 'Istana!', '#B45309', 'left'), start: 42.3, end: 45.3, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Pesanan', 'keluarga berada', '#0369A1', 'left'), start: 45.5, end: 48.3, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Untuk dokter', '& sarjana!', '#15803D', 'center'), start: 48.5, end: 51.3, width: 1.9 },
+  ];
+  [
+    [0.0, plazaY + 2.25, 8.2],
+    [-11.2, plazaY + 2.25, 4.5],
+    [11.2, plazaY + 2.35, 3.8],
+  ].forEach(([bx, by, bz], idx) => {
+    ch4VigBubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch4VigBubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     waterNormal.offset.set(t * 0.015, t * 0.01);
 
@@ -769,6 +787,7 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
     vPatron.setHandOver(t, 0.4);
     vScribe.setHoldRead(t, 0.9);
     vDocs.forEach((d, idx) => d.setHoldRead(t, idx * 0.6));
+    animateSpeechBubbles(ch4VigBubbles, t);
 
     // Tight sentence-synced camera choreography (13 beats across 51.3s, max 4.8s per beat!)
     applyFastBeatCamera(camera, t, [
@@ -1091,26 +1110,45 @@ export function createKnowledgeRippleWorld(): SceneController {
     readers4.push(ch);
   }
 
-  // Bay 2 (x = 0.0): Teaching, Comparing 2 Codices & Writing Commentary
-  const midDesk = createTableWithLegs(3.4, 0.8, 1.3, woodMat);
+  // Bay 2 (x = 0.0): Teaching, Comparing 2 Codices & Writing Commentary (1-by-1 Simulation)
+  const midDesk = createTableWithLegs(4.4, 0.8, 1.3, woodMat);
   midDesk.position.set(0, 0, 0);
   scene.add(midDesk);
   const c1 = createBookMesh(0.55, 0.12, 0.42, 0x1e4e79, true);
-  c1.position.set(-0.85, 0.87, 0);
+  c1.position.set(-0.35, 0.87, 0);
   const c2 = createBookMesh(0.55, 0.12, 0.42, 0x8b261d, true);
-  c2.position.set(0.05, 0.87, 0);
+  c2.position.set(0.35, 0.87, 0);
   const c3 = createBookMesh(0.55, 0.12, 0.42, 0x2f6343, true);
-  c3.position.set(0.95, 0.87, 0);
+  c3.position.set(1.55, 0.87, 0);
   scene.add(c1, c2, c3);
 
   const teacherM = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'talking' });
-  teacherM.root.position.set(-0.9, 0, -1.35);
+  teacherM.root.position.set(-1.95, 0, -1.25);
   teacherM.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
-  scene.add(teacherM.root);
+  const studentM = new BeanCharacter({ armor: 'byzantineBlue', headgear: 'turban', expression: 'focused', castShadow: false });
+  studentM.root.position.set(-1.95, 0, 1.05);
+  studentM.root.rotation.y = Math.PI;
+  studentM.chestPropGroup.add(createOpenBookMesh(0x2f6343));
+  const comparerM = new BeanCharacter({ armor: 'enemyBrown', headgear: 'turban', expression: 'focused', castShadow: false });
+  comparerM.root.position.set(0.0, 0, -1.35);
   const writerM = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused' });
-  writerM.root.position.set(1.0, 0, -1.35);
+  writerM.root.position.set(1.65, 0, -1.35);
   writerM.rightHandGroup.add(createQuillPenMesh());
-  scene.add(writerM.root);
+  scene.add(teacherM.root, studentM.root, comparerM.root, writerM.root);
+
+  const ch5BBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Bisa', 'mengajarkannya!', '#15803D', 'center'), start: 8.8, end: 10.75, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Membandingkan', 'karya lain', '#0369A1', 'center'), start: 10.8, end: 12.75, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Menulis', 'tanggapan sendiri!', '#B45309', 'center'), start: 12.8, end: 15.2, width: 1.9 },
+  ];
+  [
+    [-1.95, 2.22, -1.15],
+    [0.0, 2.22, -1.25],
+    [1.65, 2.22, -1.25],
+  ].forEach(([bx, by, bz], idx) => {
+    ch5BBubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch5BBubbles[idx].sp);
+  });
 
   // Bay 3 (x = +8.5): Book Traveling Past Patron Across Timeline Bridge
   const bridgePlank = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.24, 1.8), towerMat);
@@ -1139,8 +1177,11 @@ export function createKnowledgeRippleWorld(): SceneController {
     (rippleRing.material as THREE.MeshBasicMaterial).opacity = (1 - ringPhase) * 0.75;
     readers4.forEach((r, i) => r.setHoldRead(t, i * 0.5));
 
-    teacherM.setHoldRead(t, 0.2);
+    teacherM.setExplain(t, 0.2);
+    studentM.setHoldRead(t, 0.5);
+    comparerM.setInspectLean(t, 0.4);
     writerM.setSitWrite(t, 0.8);
+    animateSpeechBubbles(ch5BBubbles, t);
 
     const travelU = THREE.MathUtils.smoothstep(t, 15.5, 20.5);
     travelingBook.position.x = THREE.MathUtils.lerp(6.5, 10.2, travelU);
@@ -1170,21 +1211,30 @@ export function createKnowledgeRippleWorld(): SceneController {
       },
       {
         start: 8.8,
-        end: 12.2,
-        transDur: 0.8,
-        posStart: [-0.8, 2.3, 4.1],
-        posEnd: [0.3, 2.3, 4.0],
-        lookStart: [-0.4, 1.2, -0.2],
-        lookEnd: [0.1, 1.2, -0.2],
+        end: 10.8,
+        transDur: 0.6,
+        posStart: [-2.0, 2.25, 4.1],
+        posEnd: [-1.7, 2.2, 3.8],
+        lookStart: [-1.95, 1.35, -0.2],
+        lookEnd: [-1.95, 1.35, -0.2],
       },
       {
-        start: 12.2,
+        start: 10.8,
+        end: 12.8,
+        transDur: 0.5,
+        posStart: [0.0, 2.2, 3.8],
+        posEnd: [0.25, 2.2, 3.8],
+        lookStart: [0.0, 1.35, -0.3],
+        lookEnd: [0.0, 1.35, -0.3],
+      },
+      {
+        start: 12.8,
         end: 15.2,
-        transDur: 0.6,
-        posStart: [0.6, 2.25, 3.8],
-        posEnd: [1.3, 2.35, 4.2],
-        lookStart: [0.5, 1.2, -0.2],
-        lookEnd: [0.2, 1.2, -0.2],
+        transDur: 0.5,
+        posStart: [1.65, 2.2, 3.8],
+        posEnd: [1.45, 2.25, 4.0],
+        lookStart: [1.65, 1.35, -0.3],
+        lookEnd: [1.65, 1.35, -0.3],
       },
       {
         start: 15.2,
@@ -1281,9 +1331,35 @@ export function createThreeDecisionsWorld(): SceneController {
     decCards.push(cg);
   }
 
+  // 2 helper actors beside cards (Searcher left, Revisor right) + 3 speech bubbles
+  const decSearcher = new BeanCharacter({ armor: 'enemyGreen', headgear: 'turban', expression: 'confused', castShadow: false });
+  decSearcher.root.position.set(-1.7, 0, -1.35);
+  decSearcher.chestPropGroup.add(createScrollMesh(0.4, 0.055));
+  const decRevisor = new BeanCharacter({ armor: 'peasantBrown', headgear: 'turban', expression: 'focused', castShadow: false });
+  decRevisor.root.position.set(1.7, 0, -1.35);
+  decRevisor.chestPropGroup.add(createOpenBookMesh(0xb45309));
+  scene.add(decSearcher.root, decRevisor.root);
+
+  const ch5CBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Di mana mencari', 'salinannya?', '#0369A1', 'center'), start: 8.6, end: 10.5, width: 1.8 },
+    { sp: createSpeechBubbleSprite('Bagian mana', 'masih kurang?', '#B91C1C', 'center'), start: 10.55, end: 12.25, width: 1.8 },
+    { sp: createSpeechBubbleSprite('Apa yang perlu', 'diperiksa lagi?', '#B45309', 'center'), start: 12.3, end: 15.8, width: 1.85 },
+  ];
+  [
+    [-1.7, 2.28, -1.2],
+    [0.0, 2.28, -1.2],
+    [1.7, 2.28, -1.2],
+  ].forEach(([bx, by, bz], idx) => {
+    ch5CBubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch5CBubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     if (t < 8.5) hunain.setInspectLean(t, 0.25);
     else hunain.setPoint(t, 1, 0.3);
+    decSearcher.setBrowseShelf(t, 0.2);
+    decRevisor.setHoldRead(t, 0.6);
+    animateSpeechBubbles(ch5CBubbles, t);
 
     decCards.forEach((c, idx) => {
       const s = springOut(t, decSpecs[idx].start, 0.35);
@@ -1314,28 +1390,28 @@ export function createThreeDecisionsWorld(): SceneController {
         start: 8.5,
         end: 10.5,
         transDur: 0.55,
-        posStart: [-1.7, 1.85, 2.8],
-        posEnd: [-1.5, 1.85, 2.8],
-        lookStart: [-1.7, 1.42, 0.1],
-        lookEnd: [-1.7, 1.42, 0.1],
+        posStart: [-1.7, 2.0, 3.4],
+        posEnd: [-1.5, 2.0, 3.4],
+        lookStart: [-1.7, 1.55, -0.4],
+        lookEnd: [-1.7, 1.55, -0.4],
       },
       {
         start: 10.5,
         end: 12.2,
         transDur: 0.5,
-        posStart: [0.0, 1.85, 2.8],
-        posEnd: [0.2, 1.85, 2.8],
-        lookStart: [0.0, 1.42, 0.1],
-        lookEnd: [0.0, 1.42, 0.1],
+        posStart: [0.0, 2.0, 3.4],
+        posEnd: [0.2, 2.0, 3.4],
+        lookStart: [0.0, 1.55, -0.4],
+        lookEnd: [0.0, 1.55, -0.4],
       },
       {
         start: 12.2,
         end: 16.5,
         transDur: 0.55,
-        posStart: [1.5, 2.15, 3.8],
-        posEnd: [0.0, 2.25, 4.2],
-        lookStart: [0.6, 1.42, 0.0],
-        lookEnd: [0.0, 1.42, 0.0],
+        posStart: [1.5, 2.15, 3.9],
+        posEnd: [0.0, 2.25, 4.4],
+        lookStart: [1.1, 1.55, -0.3],
+        lookEnd: [0.0, 1.5, -0.2],
       },
     ]);
   };
@@ -1469,9 +1545,30 @@ export function createLedgerAndBridgeWorld(): SceneController {
     bridgeArcs.push(tube);
   }
 
+  const ch6ABubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Siap langsung', 'dikerjakan!', '#15803D', 'left'), start: 2.3, end: 4.25, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Ada yang harus', 'direvisi!', '#B45309', 'center'), start: 4.35, end: 6.3, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Masih terus', 'dicari...', '#B91C1C', 'right'), start: 6.4, end: 8.3, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Karya dokter', 'Romawi (Galen)', '#0369A1', 'left'), start: 19.0, end: 22.9, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Patron', 'membiayai!', '#B45309', 'center'), start: 23.1, end: 26.1, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Dibaca Suryani', '& Arab', '#15803D', 'right'), start: 26.3, end: 29.8, width: 1.85 },
+  ];
+  [
+    [-7.7, 2.22, 0.25],
+    [-6.0, 2.28, -1.2],
+    [-4.3, 2.22, 0.25],
+    [4.2, 2.28, -0.4],
+    [7.1, 2.28, -1.6],
+    [8.0, 2.28, 0.3],
+  ].forEach(([bx, by, bz], idx) => {
+    ch6ABubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch6ABubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     hunainL.setSitWrite(t, 0.3);
     ledgerWalkers.forEach((lw, idx) => lw.setHoldRead(t, idx * 0.7));
+    animateSpeechBubbles(ch6ABubbles, t);
     ledgerBooks.forEach(({ mesh, start }) => {
       const s = springOut(t, start, 0.35);
       mesh.visible = s > 0.01;
@@ -1691,6 +1788,20 @@ export function createFinaleOneBookWorld(): SceneController {
   futureKid.chestPropGroup.add(createOpenBookMesh(0x991b1b));
   scene.add(futureKid.root);
 
+  const ch6BBubbles: SpeechBubbleCue[] = [
+    { sp: createSpeechBubbleSprite('Seseorang harus', 'mencarinya...', '#15803D', 'center'), start: 7.6, end: 10.9, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Memeriksa', 'bacaannya!', '#B45309', 'center'), start: 11.1, end: 14.4, width: 1.8 },
+    { sp: createSpeechBubbleSprite('Memilih kata', 'yang tepat!', '#0369A1', 'center'), start: 14.6, end: 17.4, width: 1.85 },
+  ];
+  [
+    [-4.2, 2.28, -0.4],
+    [0.0, 2.28, -0.75],
+    [4.2, 2.28, -0.75],
+  ].forEach(([bx, by, bz], idx) => {
+    ch6BBubbles[idx].sp.position.set(bx, by, bz);
+    scene.add(ch6BBubbles[idx].sp);
+  });
+
   const update = (t: number) => {
     lamp.update(t);
     heroBook.rotation.y = t * 0.85;
@@ -1702,6 +1813,7 @@ export function createFinaleOneBookWorld(): SceneController {
     checker.setHoldRead(t, 0.4);
     hunainEnd.setSitWrite(t, 0.6);
     futureKid.setHoldRead(t, 0.9);
+    animateSpeechBubbles(ch6BBubbles, t);
 
     applyFastBeatCamera(camera, t, [
       {

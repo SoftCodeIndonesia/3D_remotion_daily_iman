@@ -13,6 +13,7 @@ import {
   createPhoneScreenTexture,
   createRoadmapCardTexture,
   createScrollTextTexture,
+  createSpeechBubbleSprite,
   createSpeechBubbleTexture,
   getSatelliteMapTexture,
 } from './extraTextures';
@@ -29,6 +30,7 @@ import {
   createOpenBookMesh,
   createPointedAbbasidDomeGeometry,
   createQuestionMarkMesh,
+  createQuillPenMesh,
   createRoundedTree,
   createScrollMesh,
   createTableWithLegs,
@@ -954,7 +956,7 @@ export function createUnifiedBaghdadWorld(): SceneController {
   scene.add(ledgerDesk);
 
   const stoolB = createWoodenStool(woodMat, 0.42);
-  stoolB.position.set(4.0, plazaY, -4.65);
+  stoolB.position.set(1.5, plazaY, -4.35);
   scene.add(stoolB);
 
   const hunainB = new BeanCharacter({
@@ -962,7 +964,8 @@ export function createUnifiedBaghdadWorld(): SceneController {
     headgear: 'turban',
     expression: 'focused',
   });
-  hunainB.root.position.set(4.0, plazaY - 0.02, -4.65);
+  hunainB.root.position.set(1.5, plazaY - 0.02, -4.35);
+  hunainB.root.rotation.y = 0.35;
   scene.add(hunainB.root);
 
   const penB = new THREE.Mesh(
@@ -979,8 +982,49 @@ export function createUnifiedBaghdadWorld(): SceneController {
     new THREE.MeshStandardMaterial({ map: createScrollTextTexture(false), roughness: 0.85 })
   );
   ledgerScroll.rotation.x = -Math.PI / 2;
-  ledgerScroll.position.set(4.0, plazaY + 0.786, -3.55);
+  ledgerScroll.position.set(1.5, plazaY + 0.786, -3.55);
   scene.add(ledgerScroll);
+
+  // 3 Lively Simulated Actors Behind Cards (Penerjemah, Pemesan, Pencari Naskah Langka)
+  const simTranslator = new BeanCharacter({
+    armor: 'byzantineBlue',
+    headgear: 'turban',
+    expression: 'focused',
+    castShadow: false,
+  });
+  simTranslator.root.position.set(2.4, plazaY, -4.35);
+  simTranslator.rightHandGroup.add(createQuillPenMesh());
+  simTranslator.chestPropGroup.add(createOpenBookMesh(0x1e4e79));
+
+  const simPatron = new BeanCharacter({
+    armor: 'enemyBrown',
+    headgear: 'turban',
+    expression: 'talking',
+    castShadow: false,
+  });
+  simPatron.root.position.set(4.0, plazaY, -4.35);
+  const simPouch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 12), goldMat);
+  addInkOutline(simPouch, 1.05);
+  simPatron.chestPropGroup.add(simPouch);
+
+  const simSeeker = new BeanCharacter({
+    armor: 'enemyGreen',
+    headgear: 'turban',
+    expression: 'confused',
+    castShadow: false,
+  });
+  simSeeker.root.position.set(5.6, plazaY, -4.35);
+  scene.add(simTranslator.root, simPatron.root, simSeeker.root);
+
+  const ch1Bubbles = [
+    { sp: createSpeechBubbleSprite('Saya', 'terjemahkan!', '#0369A1', 'center'), x: 2.4, start: 9.25, end: 11.15 },
+    { sp: createSpeechBubbleSprite('Saya pesan', 'karya ini!', '#B45309', 'center'), x: 4.0, start: 11.2, end: 13.05 },
+    { sp: createSpeechBubbleSprite('Naskah masih', 'sulit ketemu...', '#B91C1C', 'center'), x: 5.6, start: 13.1, end: 15.0 },
+  ];
+  ch1Bubbles.forEach((b) => {
+    b.sp.position.set(b.x, plazaY + 2.24, -4.25);
+    scene.add(b.sp);
+  });
 
   const cardSpecs = [
     { num: '01', title: 'PENERJEMAH', sub: 'Siapa penerjemahnya', accent: '#38BDF8', x: 2.4, start: 9.5 },
@@ -1160,6 +1204,14 @@ export function createUnifiedBaghdadWorld(): SceneController {
     if (t > 9.4) {
       hunainB.headGroup.rotation.y = Math.sin(t * 1.4) * 0.22;
     }
+    simTranslator.setHoldRead(t, 0.2);
+    simPatron.setHandOver(t, 0.5);
+    simSeeker.setShrug(t, 0.9);
+    ch1Bubbles.forEach((b) => {
+      const pop = springOut(t, b.start, 0.32) * (1 - THREE.MathUtils.smoothstep(t, b.end - 0.25, b.end));
+      b.sp.visible = pop > 0.02;
+      b.sp.scale.set(1.75 * pop, 0.73 * pop, 1);
+    });
     const cardExit = 1 - THREE.MathUtils.smoothstep(t, 16.4, 17.1);
     cardGroups.forEach((cg, idx) => {
       const s = springOut(t, cardSpecs[idx].start, 0.45) * cardExit;
@@ -1232,28 +1284,28 @@ export function createUnifiedBaghdadWorld(): SceneController {
         start: 9.1,
         end: 11.15,
         transDur: 0.65,
-        posStart: [2.45, 1.98, 0.45],
-        posEnd: [2.75, 1.98, 0.45],
-        lookStart: [2.4, 1.65, -3.15],
-        lookEnd: [2.4, 1.65, -3.15],
+        posStart: [2.4, 2.08, 0.95],
+        posEnd: [2.65, 2.08, 0.95],
+        lookStart: [2.4, 1.68, -3.55],
+        lookEnd: [2.4, 1.68, -3.55],
       },
       {
         start: 11.15,
         end: 13.05,
         transDur: 0.6,
-        posStart: [4.0, 1.98, 0.45],
-        posEnd: [4.28, 1.98, 0.45],
-        lookStart: [4.0, 1.65, -3.15],
-        lookEnd: [4.0, 1.65, -3.15],
+        posStart: [4.0, 2.08, 0.95],
+        posEnd: [4.25, 2.08, 0.95],
+        lookStart: [4.0, 1.68, -3.55],
+        lookEnd: [4.0, 1.68, -3.55],
       },
       {
         start: 13.05,
         end: 14.85,
         transDur: 0.6,
-        posStart: [5.45, 1.98, 0.45],
-        posEnd: [5.65, 1.98, 0.45],
-        lookStart: [5.5, 1.65, -3.15],
-        lookEnd: [5.5, 1.65, -3.15],
+        posStart: [5.45, 2.08, 0.95],
+        posEnd: [5.65, 2.08, 0.95],
+        lookStart: [5.6, 1.68, -3.55],
+        lookEnd: [5.6, 1.68, -3.55],
       },
       {
         start: 14.85,

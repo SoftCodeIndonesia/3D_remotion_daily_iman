@@ -1376,6 +1376,27 @@ export function createTallCeilingShelf(
   return g;
 }
 
+export interface SpeechBubbleCue {
+  sp: THREE.Sprite;
+  start: number;
+  end: number;
+  width?: number;
+}
+
+/**
+ * Animates spring pop-in and smooth fade-out for comic speech bubble sprites.
+ */
+export function animateSpeechBubbles(cues: SpeechBubbleCue[], t: number): void {
+  for (const b of cues) {
+    const w = b.width ?? 1.85;
+    const h = w * (320 / 768);
+    const pop =
+      springOut(t, b.start, 0.3) * (1 - THREE.MathUtils.smoothstep(t, b.end - 0.25, b.end));
+    b.sp.visible = pop > 0.02;
+    b.sp.scale.set(w * pop, h * pop, 1);
+  }
+}
+
 /**
  * Safe GPU memory disposal for inactive scenes during FullEpisode rendering.
  * Keeps cached procedural CanvasTextures intact so cache entries stay valid.
