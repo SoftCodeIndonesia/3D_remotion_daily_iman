@@ -51,10 +51,8 @@ jobs:
       - name: Ensure Chrome Headless Shell
         run: npx remotion browser ensure
 
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+      - name: Check FFmpeg
+        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       - name: Bundle Remotion project once
         run: npx remotion bundle src/index.ts --out-dir=.remotion-bundle
