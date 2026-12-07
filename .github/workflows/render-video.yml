@@ -1,4 +1,4 @@
-name: Render Bayt al-Hikmah v4 (8 Parallel Chunks)
+name: Render Bayt al-Hikmah v5 (8 Parallel Chunks)
 
 on:
   push:
@@ -93,7 +93,7 @@ jobs:
   # 3. Concatenate All 8 Chunks & Mux chapter-01.wav
   # ==========================================================================
   merge:
-    name: 3. Merge 8 Chunks -> bayt-al-hikmah-ch01-v4-1min.mp4
+    name: 3. Merge 8 Chunks -> bayt-al-hikmah-ch01-v5-1min.mp4
     needs: render
     runs-on: ubuntu-latest
     steps:
@@ -133,13 +133,13 @@ jobs:
             -c:a aac -b:a 192k -ar 48000 -ac 2 \
             -shortest \
             -movflags +faststart \
-            out/bayt-al-hikmah-ch01-v4-1min.mp4
-          ls -lh out/bayt-al-hikmah-ch01-v4-1min.mp4
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/bayt-al-hikmah-ch01-v4-1min.mp4
+            out/bayt-al-hikmah-ch01-v5-1min.mp4
+          ls -lh out/bayt-al-hikmah-ch01-v5-1min.mp4
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/bayt-al-hikmah-ch01-v5-1min.mp4
 
       - name: Upload final video artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bayt-al-hikmah-ch01-v4-1min
-          path: out/bayt-al-hikmah-ch01-v4-1min.mp4
+          name: bayt-al-hikmah-ch01-v5-1min
+          path: out/bayt-al-hikmah-ch01-v5-1min.mp4
           retention-days: 14

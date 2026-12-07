@@ -32,7 +32,7 @@ jobs:
       - name: Render all preview stills
         run: |
           mkdir -p out
-          for f in 1185 1335 1515 1710; do
+          for f in 1185 1350 1470 1575 1740; do
             echo "=== Rendering still frame ${f} ==="
             npx remotion still .remotion-bundle Chapter01 "out/preview-v5-${f}.jpg" \
               --frame="$f" \

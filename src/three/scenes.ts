@@ -52,6 +52,67 @@ function springOut(t: number, start: number, duration = 0.45): number {
   return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
 }
 
+interface CameraBeat {
+  start: number;
+  end: number;
+  transDur: number;
+  posStart: [number, number, number];
+  posEnd: [number, number, number];
+  lookStart: [number, number, number];
+  lookEnd: [number, number, number];
+  arcLiftY?: number;
+}
+
+function easeInOutQuart(u: number): number {
+  const x = THREE.MathUtils.clamp(u, 0, 1);
+  return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+}
+
+function applyFastBeatCamera(
+  camera: THREE.PerspectiveCamera,
+  t: number,
+  beats: CameraBeat[]
+): void {
+  let idx = beats.length - 1;
+  for (let i = 0; i < beats.length; i++) {
+    if (t < beats[i].end) {
+      idx = i;
+      break;
+    }
+  }
+  const beat = beats[idx];
+  if (idx > 0 && beat.transDur > 0 && t < beat.start + beat.transDur) {
+    const prev = beats[idx - 1];
+    const u = easeInOutQuart((t - beat.start) / beat.transDur);
+    const lift = Math.sin(u * Math.PI) * (beat.arcLiftY ?? 0);
+    camera.position.set(
+      THREE.MathUtils.lerp(prev.posEnd[0], beat.posStart[0], u),
+      THREE.MathUtils.lerp(prev.posEnd[1], beat.posStart[1], u) + lift,
+      THREE.MathUtils.lerp(prev.posEnd[2], beat.posStart[2], u)
+    );
+    camera.lookAt(
+      THREE.MathUtils.lerp(prev.lookEnd[0], beat.lookStart[0], u),
+      THREE.MathUtils.lerp(prev.lookEnd[1], beat.lookStart[1], u),
+      THREE.MathUtils.lerp(prev.lookEnd[2], beat.lookStart[2], u)
+    );
+    return;
+  }
+
+  const holdStart = idx > 0 ? beat.start + beat.transDur : beat.start;
+  const holdDur = Math.max(0.001, beat.end - holdStart);
+  const h = THREE.MathUtils.clamp((t - holdStart) / holdDur, 0, 1);
+  camera.position.set(
+    THREE.MathUtils.lerp(beat.posStart[0], beat.posEnd[0], h),
+    THREE.MathUtils.lerp(beat.posStart[1], beat.posEnd[1], h),
+    THREE.MathUtils.lerp(beat.posStart[2], beat.posEnd[2], h)
+  );
+  camera.lookAt(
+    THREE.MathUtils.lerp(beat.lookStart[0], beat.lookEnd[0], h),
+    THREE.MathUtils.lerp(beat.lookStart[1], beat.lookEnd[1], h),
+    THREE.MathUtils.lerp(beat.lookStart[2], beat.lookEnd[2], h)
+  );
+}
+
 function createBookMesh(
   w: number,
   h: number,
@@ -677,32 +738,42 @@ export function createHunainLibraryLongTake(): SceneController {
     qMark.rotation.y = t * 2.0;
     qMark.position.y = 0.06 + Math.sin(t * 3.2) * 0.05;
 
-    // v4 Disciplined Camera: side-3/4 tracking dolly -> high 3/4 fast smooth zoom-in -> steady push-in (NO spinning!)
+    // v5 Fast Continuous Camera Choreography (lateral tracking -> rapid push-in -> expressive reaction framing)
     if (t < 3.8) {
       const pWalk = THREE.MathUtils.smoothstep(t, 0.0, 3.8);
       const hx = THREE.MathUtils.lerp(-2.8, 2.0, pWalk);
       camera.position.set(hx - 0.85, 2.35, 3.55);
       camera.lookAt(hx + 0.35, 1.42, -1.65);
-    } else if (t < 6.2) {
-      const pZoom = THREE.MathUtils.smoothstep(t, 3.8, 6.2);
-      camera.position.set(
-        THREE.MathUtils.lerp(1.15, 1.65, pZoom),
-        THREE.MathUtils.lerp(2.35, 1.85, pZoom),
-        THREE.MathUtils.lerp(3.55, 2.20, pZoom)
-      );
-      camera.lookAt(
-        THREE.MathUtils.lerp(2.35, 2.20, pZoom),
-        THREE.MathUtils.lerp(1.42, 1.48, pZoom),
-        -1.70
-      );
     } else {
-      const pPush = THREE.MathUtils.smoothstep(t, 6.2, 10.6);
-      camera.position.set(
-        THREE.MathUtils.lerp(1.65, 1.80, pPush),
-        THREE.MathUtils.lerp(1.85, 1.74, pPush),
-        THREE.MathUtils.lerp(2.20, 1.75, pPush)
-      );
-      camera.lookAt(2.20, THREE.MathUtils.lerp(1.48, 1.44, pPush), -1.70);
+      applyFastBeatCamera(camera, t, [
+        {
+          start: 0.0,
+          end: 3.8,
+          transDur: 0,
+          posStart: [1.15, 2.35, 3.55],
+          posEnd: [1.15, 2.35, 3.55],
+          lookStart: [2.35, 1.42, -1.65],
+          lookEnd: [2.35, 1.42, -1.65],
+        },
+        {
+          start: 3.8,
+          end: 7.2,
+          transDur: 0.75,
+          posStart: [1.72, 1.82, 1.98],
+          posEnd: [1.95, 1.82, 1.98],
+          lookStart: [2.22, 1.48, -1.70],
+          lookEnd: [2.22, 1.48, -1.70],
+        },
+        {
+          start: 7.2,
+          end: 10.6,
+          transDur: 0.75,
+          posStart: [1.15, 1.72, 1.62],
+          posEnd: [1.45, 1.72, 1.62],
+          lookStart: [2.08, 1.40, -1.45],
+          lookEnd: [2.08, 1.40, -1.45],
+        },
+      ]);
     }
   };
 
@@ -875,14 +946,26 @@ export function createModernPhoneScene(): SceneController {
       card.rotation.y = t * 0.5 + i;
     });
 
-    const u = THREE.MathUtils.smoothstep(t, 0.0, 3.6);
-    // Single controlled high 3/4 arc ending in crisp zoom-in onto character + phone + holo cards (no dizzy 180 spin!)
-    camera.position.set(
-      THREE.MathUtils.lerp(-1.65, 0.35, u),
-      THREE.MathUtils.lerp(2.45, 1.66, u),
-      THREE.MathUtils.lerp(3.25, 2.15, u)
-    );
-    camera.lookAt(0.05, THREE.MathUtils.lerp(1.36, 1.24, u), 0.25);
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 0.85,
+        transDur: 0,
+        posStart: [-1.85, 2.55, 3.55],
+        posEnd: [-1.60, 2.55, 3.55],
+        lookStart: [0.05, 1.36, 0.25],
+        lookEnd: [0.05, 1.36, 0.25],
+      },
+      {
+        start: 0.85,
+        end: 3.6,
+        transDur: 0.70,
+        posStart: [0.38, 1.62, 2.02],
+        posEnd: [0.68, 1.62, 2.02],
+        lookStart: [0.05, 1.24, 0.25],
+        lookEnd: [0.05, 1.24, 0.25],
+      },
+    ]);
   };
 
   return { scene, camera, update };
@@ -1016,14 +1099,26 @@ export function createSeatedScribeScene(): SceneController {
     blankMask.scale.y = Math.max(0.02, 1 - progress * 0.75);
     blankMask.position.z = 0.04 + progress * 0.34;
 
-    const u = THREE.MathUtils.smoothstep(t, 0, 3.8);
-    // Straight high 3/4 -> fast smooth zoom-in toward seated scribe's pen & scroll (zero lateral spinning!)
-    camera.position.set(
-      THREE.MathUtils.lerp(2.05, 1.05, u),
-      THREE.MathUtils.lerp(2.75, 1.56, u),
-      THREE.MathUtils.lerp(3.15, 1.55, u)
-    );
-    camera.lookAt(0.0, 0.96, -0.35);
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 0.85,
+        transDur: 0,
+        posStart: [2.15, 2.85, 3.25],
+        posEnd: [1.95, 2.85, 3.25],
+        lookStart: [0.0, 0.96, -0.35],
+        lookEnd: [0.0, 0.96, -0.35],
+      },
+      {
+        start: 0.85,
+        end: 3.8,
+        transDur: 0.70,
+        posStart: [1.02, 1.52, 1.52],
+        posEnd: [0.55, 1.52, 1.52],
+        lookStart: [0.0, 0.96, -0.35],
+        lookEnd: [0.0, 0.96, -0.35],
+      },
+    ]);
   };
 
   return { scene, camera, update };
@@ -1163,18 +1258,37 @@ export function createWorldMapFlyoverScene(): SceneController {
       core.scale.setScalar(0.9 + Math.sin(t * 4.5 + i) * 0.16);
     });
 
-    const u = THREE.MathUtils.smoothstep(t, 0, 4.6);
-    // Clean high 3/4 linear tracking + zoom-in following golden route from Baghdad toward Alexandria
-    camera.position.set(
-      THREE.MathUtils.lerp(7.0, -10.5, u),
-      THREE.MathUtils.lerp(14.8, 10.2, u),
-      THREE.MathUtils.lerp(14.0, 11.4, u)
-    );
-    camera.lookAt(
-      THREE.MathUtils.lerp(3.2, -11.0, u),
-      0.2,
-      THREE.MathUtils.lerp(-1.2, 1.4, u)
-    );
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 0.90,
+        transDur: 0,
+        posStart: [8.5, 14.5, 13.5],
+        posEnd: [7.5, 14.5, 13.5],
+        lookStart: [4.5, 0.2, -1.2],
+        lookEnd: [4.5, 0.2, -1.2],
+      },
+      {
+        start: 0.90,
+        end: 2.75,
+        transDur: 0.90,
+        arcLiftY: 1.5,
+        posStart: [-1.5, 11.2, 11.8],
+        posEnd: [-2.4, 11.2, 11.8],
+        lookStart: [-2.5, 0.2, -0.6],
+        lookEnd: [-2.5, 0.2, -0.6],
+      },
+      {
+        start: 2.75,
+        end: 4.6,
+        transDur: 0.90,
+        arcLiftY: 1.5,
+        posStart: [-11.0, 9.8, 11.2],
+        posEnd: [-11.8, 9.8, 11.2],
+        lookStart: [-11.5, 0.2, 1.4],
+        lookEnd: [-11.5, 0.2, 1.4],
+      },
+    ]);
   };
 
   return { scene, camera, update };
@@ -1404,38 +1518,71 @@ export function createCourtyardAndLedgerLongTake(): SceneController {
       cg.scale.set(1, Math.max(0.001, s), 1);
     });
 
-    // Explicit time-synchronized camera phases (high 3/4 -> fast smooth zoom-in, zero orbiting!)
-    if (t < 5.6) {
-      const pA = THREE.MathUtils.smoothstep(t, 0.0, 5.6);
-      camera.position.set(
-        -4.5,
-        THREE.MathUtils.lerp(3.05, 1.88, pA),
-        THREE.MathUtils.lerp(5.45, 3.25, pA)
-      );
-      camera.lookAt(-4.5, THREE.MathUtils.lerp(1.36, 1.24, pA), 0.0);
-    } else if (t < 7.8) {
-      // Smooth straight horizontal dolly glide past crimson columns from Room A into Room B
-      const pPan = THREE.MathUtils.smoothstep(t, 5.6, 7.8);
-      camera.position.set(
-        THREE.MathUtils.lerp(-4.5, 4.0, pPan),
-        THREE.MathUtils.lerp(1.88, 3.15, pPan),
-        THREE.MathUtils.lerp(3.25, 6.40, pPan)
-      );
-      camera.lookAt(
-        THREE.MathUtils.lerp(-4.5, 4.0, pPan),
-        THREE.MathUtils.lerp(1.24, 1.48, pPan),
-        0.0
-      );
-    } else {
-      // High 3/4 establishing -> smooth continuous zoom-in across Room B & 3 cards (zero oscillation!)
-      const pB = THREE.MathUtils.smoothstep(t, 7.8, 16.4);
-      camera.position.set(
-        4.0,
-        THREE.MathUtils.lerp(3.15, 2.12, pB),
-        THREE.MathUtils.lerp(6.40, 4.35, pB)
-      );
-      camera.lookAt(4.0, THREE.MathUtils.lerp(1.48, 1.44, pB), 0.0);
-    }
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 2.65,
+        transDur: 0,
+        posStart: [-4.5, 2.95, 5.45],
+        posEnd: [-4.05, 2.95, 5.45],
+        lookStart: [-4.5, 1.35, 0.0],
+        lookEnd: [-4.5, 1.35, 0.0],
+      },
+      {
+        start: 2.65,
+        end: 5.80,
+        transDur: 0.70,
+        posStart: [-4.5, 1.82, 3.05],
+        posEnd: [-4.15, 1.82, 3.05],
+        lookStart: [-4.5, 1.24, 0.0],
+        lookEnd: [-4.5, 1.24, 0.0],
+      },
+      {
+        start: 5.80,
+        end: 9.10,
+        transDur: 1.00,
+        posStart: [4.0, 3.10, 6.25],
+        posEnd: [3.65, 3.10, 6.25],
+        lookStart: [4.0, 1.48, 0.0],
+        lookEnd: [4.0, 1.48, 0.0],
+      },
+      {
+        start: 9.10,
+        end: 11.15,
+        transDur: 0.70,
+        posStart: [2.55, 1.92, 3.85],
+        posEnd: [2.85, 1.92, 3.85],
+        lookStart: [2.45, 1.44, 0.15],
+        lookEnd: [2.45, 1.44, 0.15],
+      },
+      {
+        start: 11.15,
+        end: 13.05,
+        transDur: 0.60,
+        posStart: [4.0, 1.92, 3.85],
+        posEnd: [4.30, 1.92, 3.85],
+        lookStart: [4.0, 1.44, 0.15],
+        lookEnd: [4.0, 1.44, 0.15],
+      },
+      {
+        start: 13.05,
+        end: 14.85,
+        transDur: 0.60,
+        posStart: [5.35, 1.92, 3.85],
+        posEnd: [5.55, 1.92, 3.85],
+        lookStart: [5.45, 1.44, 0.15],
+        lookEnd: [5.45, 1.44, 0.15],
+      },
+      {
+        start: 14.85,
+        end: 16.4,
+        transDur: 0.75,
+        posStart: [4.0, 2.38, 5.15],
+        posEnd: [4.25, 2.38, 5.15],
+        lookStart: [4.0, 1.46, 0.0],
+        lookEnd: [4.0, 1.46, 0.0],
+      },
+    ]);
   };
 
   return { scene, camera, update };
@@ -2257,44 +2404,56 @@ export function createBaghdadCityFlythroughScene(): SceneController {
     walker1.root.rotation.y = Math.PI * 0.45;
     walker2.setTalk(t, 0.9);
 
-    // Disciplined Camera Choreography (t = 0 .. 21s, zero spinning, never static)
-    if (t < 8.5) {
-      const p1 = THREE.MathUtils.smoothstep(t, 0.0, 8.5);
-      camera.position.set(
-        0.0,
-        THREE.MathUtils.lerp(54.0, 25.0, p1),
-        THREE.MathUtils.lerp(106.0, 50.0, p1)
-      );
-      camera.lookAt(
-        0.0,
-        THREE.MathUtils.lerp(1.5, 2.0, p1),
-        THREE.MathUtils.lerp(-9.0, -2.5, p1)
-      );
-    } else if (t < 14.8) {
-      const p2 = THREE.MathUtils.smoothstep(t, 8.5, 14.8);
-      camera.position.set(
-        THREE.MathUtils.lerp(0.0, 1.2, p2),
-        THREE.MathUtils.lerp(25.0, 5.6, p2),
-        THREE.MathUtils.lerp(50.0, 16.0, p2)
-      );
-      camera.lookAt(
-        0.0,
-        THREE.MathUtils.lerp(2.0, 2.6, p2),
-        THREE.MathUtils.lerp(-2.5, -0.5, p2)
-      );
-    } else {
-      const p3 = THREE.MathUtils.smoothstep(t, 14.8, 21.0);
-      camera.position.set(
-        THREE.MathUtils.lerp(1.2, -1.2, p3),
-        THREE.MathUtils.lerp(5.6, 4.2, p3),
-        THREE.MathUtils.lerp(16.0, 12.6, p3)
-      );
-      camera.lookAt(
-        0.0,
-        THREE.MathUtils.lerp(2.6, 2.75, p3),
-        THREE.MathUtils.lerp(-0.5, 0.0, p3)
-      );
-    }
+    applyFastBeatCamera(camera, t, [
+      {
+        start: 0.0,
+        end: 3.40,
+        transDur: 0,
+        posStart: [0.0, 54.0, 106.0],
+        posEnd: [2.8, 54.0, 106.0],
+        lookStart: [0.0, 1.5, -9.0],
+        lookEnd: [0.0, 1.5, -9.0],
+      },
+      {
+        start: 3.40,
+        end: 7.60,
+        transDur: 1.05,
+        arcLiftY: 2.5,
+        posStart: [-14.0, 17.5, 34.0],
+        posEnd: [-8.5, 17.5, 34.0],
+        lookStart: [0.0, 3.0, -2.5],
+        lookEnd: [0.0, 3.0, -2.5],
+      },
+      {
+        start: 7.60,
+        end: 11.80,
+        transDur: 1.05,
+        arcLiftY: 3.2,
+        posStart: [0.4, 3.9, 11.6],
+        posEnd: [-2.0, 3.9, 11.2],
+        lookStart: [0.0, 2.35, 1.4],
+        lookEnd: [-1.0, 2.35, 1.4],
+      },
+      {
+        start: 11.80,
+        end: 15.80,
+        transDur: 0.85,
+        posStart: [3.2, 3.2, 10.6],
+        posEnd: [1.8, 3.4, 11.0],
+        lookStart: [1.6, 1.9, 3.4],
+        lookEnd: [0.8, 2.1, 2.2],
+      },
+      {
+        start: 15.80,
+        end: 21.0,
+        transDur: 1.05,
+        arcLiftY: 1.8,
+        posStart: [-1.6, 6.8, 16.2],
+        posEnd: [1.6, 6.8, 16.2],
+        lookStart: [0.0, 2.8, -1.2],
+        lookEnd: [0.0, 2.8, -1.2],
+      },
+    ]);
   };
 
   return { scene, camera, update };
