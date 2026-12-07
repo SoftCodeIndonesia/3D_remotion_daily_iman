@@ -44,6 +44,7 @@ export const ChapterRenderer: React.FC<ChapterRendererProps> = ({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneCacheRef = useRef<Map<string, SceneController>>(new Map());
   const lruOrderRef = useRef<string[]>([]);
+  const hasContinuedRef = useRef(false);
 
   const [initHandle] = useState(() => delayRender(`init-webgl-${config.id}`));
   const [assetsReady, setAssetsReady] = useState(false);
@@ -173,7 +174,8 @@ export const ChapterRenderer: React.FC<ChapterRendererProps> = ({
       renderer.render(ctrl.scene, ctrl.camera);
     }
 
-    if (frame === 0) {
+    if (!hasContinuedRef.current) {
+      hasContinuedRef.current = true;
       continueRender(initHandle);
     }
   }, [assetsReady, frame, fps, config, sceneFactories, initHandle]);
