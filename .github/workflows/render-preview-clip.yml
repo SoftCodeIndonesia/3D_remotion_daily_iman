@@ -1,6 +1,9 @@
 name: Render Short Preview Clip (Fast Cloud Loop)
 
 on:
+  push:
+    tags:
+      - 'preview-*'
   workflow_dispatch:
     inputs:
       startFrame:
@@ -59,7 +62,14 @@ jobs:
       - name: Render key stills + short frame range + mux audio slice
         run: |
           mkdir -p out
-          for f in ${{ inputs.stills }}; do
+          START_FRAME="${{ inputs.startFrame || '678' }}"
+          END_FRAME="${{ inputs.endFrame || '900' }}"
+          START_SEC="${{ inputs.startSec || '22.6' }}"
+          DURATION_SEC="${{ inputs.durationSec || '7.43' }}"
+          STILLS="${{ inputs.stills || '710 765 825' }}"
+          OUTPUT_NAME="${{ inputs.outputName || 'preview-dialog-lengkap.mp4' }}"
+
+          for f in $STILLS; do
             echo "=== Rendering still ${f} ==="
             npx remotion still .remotion-bundle FullEpisode "out/dialog-still-${f}.jpg" \
               --frame="$f" \
@@ -69,7 +79,7 @@ jobs:
               --timeout=120000
           done
           npx remotion render .remotion-bundle FullEpisode "out/clip-raw.mp4" \
-            --frames="${{ inputs.startFrame }}-${{ inputs.endFrame }}" \
+            --frames="${START_FRAME}-${END_FRAME}" \
             --gl=swangle \
             --codec=h264 \
             --pixel-format=yuv420p \
@@ -79,15 +89,15 @@ jobs:
             --timeout=120000
           ffmpeg -y \
             -i out/clip-raw.mp4 \
-            -ss "${{ inputs.startSec }}" \
-            -t "${{ inputs.durationSec }}" \
+            -ss "${START_SEC}" \
+            -t "${DURATION_SEC}" \
             -i public/bayt-al-hikmah-master.m4a \
             -map 0:v:0 -map 1:a:0 \
             -c:v copy \
             -c:a aac -b:a 192k \
             -shortest \
             -movflags +faststart \
-            "out/${{ inputs.outputName }}"
+            "out/${OUTPUT_NAME}"
           ls -lh out/
 
       - name: Upload preview-dialog-clip artifact
@@ -96,5 +106,5 @@ jobs:
           name: preview-dialog-clip
           path: |
             out/dialog-still-*.jpg
-            out/${{ inputs.outputName }}
+            out/preview-dialog-*.mp4
           retention-days: 7
