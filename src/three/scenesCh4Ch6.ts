@@ -702,9 +702,9 @@ export function createMythVsRealityBaghdadWorld(): SceneController {
 
   // 3 Comic Speech Bubbles over Baghdad Neighborhood Vignettes (42.2..51.3s)
   const ch4VigBubbles: SpeechBubbleCue[] = [
-    { sp: createSpeechBubbleSprite('Dukungan', 'Istana!', '#B45309', 'left'), start: 42.3, end: 45.3, width: 1.85 },
-    { sp: createSpeechBubbleSprite('Pesanan', 'keluarga berada', '#0369A1', 'left'), start: 45.5, end: 48.3, width: 1.9 },
-    { sp: createSpeechBubbleSprite('Untuk dokter', '& sarjana!', '#15803D', 'center'), start: 48.5, end: 51.3, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Dukungan', 'Istana!', '#B45309', 'left'), start: 42.1, end: 45.05, width: 1.85 },
+    { sp: createSpeechBubbleSprite('Pesanan', 'keluarga berada', '#0369A1', 'left'), start: 45.1, end: 48.1, width: 1.9 },
+    { sp: createSpeechBubbleSprite('Untuk dokter', '& sarjana!', '#15803D', 'center'), start: 48.15, end: 51.3, width: 1.9 },
   ];
   [
     [0.0, plazaY + 2.25, 8.2],
@@ -1546,16 +1546,16 @@ export function createLedgerAndBridgeWorld(): SceneController {
   }
 
   const ch6ABubbles: SpeechBubbleCue[] = [
-    { sp: createSpeechBubbleSprite('Siap langsung', 'dikerjakan!', '#15803D', 'left'), start: 2.3, end: 4.25, width: 1.75 },
-    { sp: createSpeechBubbleSprite('Ada yang harus', 'direvisi!', '#B45309', 'center'), start: 4.35, end: 6.3, width: 1.75 },
-    { sp: createSpeechBubbleSprite('Masih terus', 'dicari...', '#B91C1C', 'right'), start: 6.4, end: 8.3, width: 1.75 },
+    { sp: createSpeechBubbleSprite('Siap langsung', 'dikerjakan!', '#15803D', 'left'), start: 2.3, end: 4.05, width: 1.95 },
+    { sp: createSpeechBubbleSprite('Ada yang harus', 'direvisi!', '#B45309', 'center'), start: 4.1, end: 6.25, width: 2.05 },
+    { sp: createSpeechBubbleSprite('Masih terus', 'dicari...', '#B91C1C', 'right'), start: 6.3, end: 8.2, width: 1.95 },
     { sp: createSpeechBubbleSprite('Karya dokter', 'Romawi (Galen)', '#0369A1', 'left'), start: 19.0, end: 22.9, width: 1.85 },
     { sp: createSpeechBubbleSprite('Patron', 'membiayai!', '#B45309', 'center'), start: 23.1, end: 26.1, width: 1.75 },
     { sp: createSpeechBubbleSprite('Dibaca Suryani', '& Arab', '#15803D', 'right'), start: 26.3, end: 29.8, width: 1.85 },
   ];
   [
     [-7.7, 2.22, 0.25],
-    [-6.0, 2.28, -1.2],
+    [-6.0, 2.22, -0.65],
     [-4.3, 2.22, 0.25],
     [4.2, 2.28, -0.4],
     [7.1, 2.28, -1.6],
@@ -1794,9 +1794,9 @@ export function createFinaleOneBookWorld(): SceneController {
     { sp: createSpeechBubbleSprite('Memilih kata', 'yang tepat!', '#0369A1', 'center'), start: 14.6, end: 17.4, width: 1.85 },
   ];
   [
-    [-4.2, 2.28, -0.4],
-    [0.0, 2.28, -0.75],
-    [4.2, 2.28, -0.75],
+    [-4.2, 2.18, -0.4],
+    [0.0, 2.15, -0.75],
+    [4.2, 2.18, -0.75],
   ].forEach(([bx, by, bz], idx) => {
     ch6BBubbles[idx].sp.position.set(bx, by, bz);
     scene.add(ch6BBubbles[idx].sp);
